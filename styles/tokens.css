@@ -3,6 +3,7 @@
    在 index.html 中排在 shadcn-html 之後載入，同名變數才會蓋過去。 */
 
 :root {
+  /* 相同語意的配色引用既有 shadcn 變數，避免修改時漏掉面板或抽屜。 */
   color-scheme: light;
 
   /* 中間工作區：奶油色底、深咖啡字 */
@@ -11,9 +12,9 @@
 
   /* 料理區與彈出層：白底 */
   --card: #ffffff;
-  --card-foreground: #3d2f28;
-  --popover: #ffffff;
-  --popover-foreground: #3d2f28;
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
 
   /* 主要按鈕（存成圖片）：莓果粉，白字對比 ≥ 4.5 */
   --primary: #c4456a;
@@ -22,14 +23,14 @@
   /* 次要、hover 底色：淡粉 */
   --secondary: #fde8ee;
   --secondary-foreground: #8a2f4a;
-  --accent: #fde8ee;
-  --accent-foreground: #8a2f4a;
+  --accent: var(--secondary);
+  --accent-foreground: var(--secondary-foreground);
 
   /* 輔助文字與分隔 */
   --muted: #f6eee4;
   --muted-foreground: #7a655a;
   --border: #eddfd2;
-  --input: #eddfd2;
+  --input: var(--border);
   --ring: #e8838f;
 
   --destructive: #c0392b;
@@ -37,11 +38,11 @@
 
   /* 側欄：比工作區更淺的暖白；選取中為淡粉 */
   --sidebar: #fffaf4;
-  --sidebar-foreground: #3d2f28;
-  --sidebar-primary: #c4456a;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #fde8ee;
-  --sidebar-accent-foreground: #8a2f4a;
-  --sidebar-border: #eddfd2;
-  --sidebar-ring: #e8838f;
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--accent-foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
 }

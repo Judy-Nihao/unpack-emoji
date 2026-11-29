@@ -11,9 +11,6 @@ export const createHistory = (limit = 50) => {
   return {
     push,
     pop: () => entries.pop(),
-    clear: () => {
-      entries.length = 0;
-    },
     size: () => entries.length,
   };
 };

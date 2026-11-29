@@ -163,7 +163,6 @@ export const createMotion = ({ objectIds, getOffset, materialOf, reducedMotion =
     layoutChanged,
     step,
     visualFor,
-    isHolding: () => held !== null,
     setReducedMotion: (value) => {
       reduced = value;
     },

@@ -1,7 +1,8 @@
 // 啟動頁面：讀取食物清單與遊戲規則、切換食物、拖曳、工具列、圖層面板、存成圖片，以及載入錯誤。
 // 狀態文字只給螢幕閱讀器朗讀（data-status 是 sr-only），畫面上不顯示。
 
-import { createLayerDragPreview } from "./layer-drag-preview.js";
+import { createLayerList } from "./layer-list.js";
+import { createSidebarItem, refreshIcons } from "./ui.js";
 import { downloadPng } from "./export.js";
 import { cssToStage, fitViewport } from "./geometry.js";
 import { attachPointerInput } from "./input.js";
@@ -147,80 +148,19 @@ const nudge = (objectId) => {
 
 elements.hintClose.addEventListener("click", dismissHint);
 
-// Lucide（CDN）把 <i data-lucide> 換成 SVG；CDN 沒載到時按鈕仍有文字或 aria-label。
-const refreshIcons = () => window.lucide?.createIcons();
+const layerList = createLayerList({
+  lists: elements.layerLists,
+  onSelect: (id) => selectLayer(id),
+  onReorder: (id, index) => reorderLayer(id, index),
+});
 
-const iconButton = ({ icon, label, onClick, disabled, dataset = {} }) => {
-  const button = Object.assign(document.createElement("button"), { type: "button", className: "btn", disabled });
-  button.dataset.variant = "ghost";
-  button.dataset.size = "icon-sm";
-  Object.assign(button.dataset, dataset);
-  button.setAttribute("aria-label", label);
-  button.title = label;
-  const glyph = document.createElement("i");
-  glyph.dataset.lucide = icon;
-  glyph.setAttribute("aria-hidden", "true");
-  button.append(glyph);
-  button.addEventListener("click", onClick);
-  return button;
-};
-
-// 圖層整列可拖曳，點一下選取；六點圖示提示這列可以換位。
-const layerRow = (layer, assetUrl) => {
-  const row = document.createElement("li");
-  row.className = "sidebar-link layer-row";
-  row.dataset.layerId = layer.id;
-  row.dataset.active = String(layer.id === state.selectedId);
-
-  const select = Object.assign(document.createElement("button"), { type: "button", className: "layer-select" });
-  select.setAttribute("aria-pressed", String(layer.id === state.selectedId));
-  const thumb = Object.assign(document.createElement("img"), { className: "sidebar-thumb", src: assetUrl.get(layer.assetId), alt: "" });
-  const name = Object.assign(document.createElement("span"), { className: "layer-name", textContent: layer.label });
-  select.append(thumb, name);
-  select.addEventListener("click", () => selectLayer(layer.id));
-
-  thumb.draggable = false;
-  const handle = iconButton({
-    icon: "grip-vertical",
-    label: `拖曳排序：${layer.label}（方向鍵移動，Home 置頂，End 置底）`,
-    dataset: { layerHandle: "" },
-    onClick: () => {},
-  });
-  handle.classList.add("layer-handle");
-  row.addEventListener("pointerdown", (event) => startLayerDrag(event, row));
-  row.addEventListener("keydown", (event) => {
-    if (layerDrag) {
-      if (event.key === "Escape") { event.preventDefault(); finishLayerDrag(false); }
-      return;
-    }
-    const layers = state.scene.getLayers();
-    const index = layers.findIndex((item) => item.id === layer.id);
-    const target = { ArrowUp: index - 1, ArrowDown: index + 1, Home: 0, End: layers.length - 1 }[event.key];
-    if (target === undefined) return;
-    event.preventDefault();
-    reorderLayer(layer.id, target);
-  });
-  row.append(select, handle);
-  return row;
-};
-
-// 圖層清單：由上到下列出零件。重繪後把焦點放回同一份清單裡原本的按鈕。
-const renderLayers = ({ focus } = {}) => {
-  const activeList = elements.layerLists.findIndex((list) => list.contains(document.activeElement));
-  const interactive = isInteractive();
-  const assetUrl = new Map((state.food?.definition.assets ?? []).map((asset) => [asset.id, asset.url]));
-  for (const list of elements.layerLists) {
-    if (!state.scene) list.replaceChildren();
-    else if (!interactive) list.replaceChildren(Object.assign(document.createElement("li"), { className: "layer-note", textContent: "這份食物的拆解還在製作中" }));
-    else list.replaceChildren(...state.scene.getLayers().map((layer) => layerRow(layer, assetUrl)));
-  }
-  refreshIcons();
-  if (focus && activeList >= 0) {
-    const row = elements.layerLists[activeList].querySelector(`[data-layer-id="${focus.id}"]`);
-    const target = row?.querySelector(focus.handle ? "[data-layer-handle]" : ".layer-select");
-    target?.focus();
-  }
-};
+const renderLayers = ({ focus } = {}) => layerList.render({
+  layers: state.scene?.getLayers() ?? null,
+  assets: state.food?.definition.assets ?? [],
+  selectedId: state.selectedId,
+  interactive: isInteractive(),
+  focus,
+});
 
 const selectLayer = (objectId) => {
   state.selectedId = objectId;
@@ -236,75 +176,6 @@ const reorderLayer = (objectId, index) => {
   updateControls({ focus: { id: objectId, handle: true } });
   animate();
 };
-
-// 拖曳時只預覽清單，放開才更新 scene；取消時不產生復原紀錄。
-let layerDrag = null;
-const finishLayerDrag = (apply) => {
-  if (!layerDrag) return;
-  const { row, list, pointerId, scene, preview, moved } = layerDrag;
-  const index = [...list.children].indexOf(row);
-  layerDrag = null;
-  row.removeEventListener("pointermove", previewLayerDrag);
-  row.removeEventListener("pointerup", endLayerDrag);
-  row.removeEventListener("pointercancel", cancelLayerDrag);
-  row.removeEventListener("lostpointercapture", cancelLayerDrag);
-  window.removeEventListener("blur", cancelLayerDrag);
-  if (row.hasPointerCapture(pointerId)) row.releasePointerCapture(pointerId);
-  preview?.remove();
-  if (apply && !moved && scene === state.scene) selectLayer(row.dataset.layerId);
-  else if (apply && scene === state.scene) reorderLayer(row.dataset.layerId, index);
-  else renderLayers({ focus: { id: row.dataset.layerId, handle: true } });
-};
-const previewLayerDrag = (event) => {
-  if (!layerDrag || event.pointerId !== layerDrag.pointerId) return;
-  const { row, list, startY, slots } = layerDrag;
-  const deltaY = event.clientY - startY;
-  if (!layerDrag.moved && deltaY === 0) return;
-  if (!layerDrag.moved) {
-    layerDrag.preview = createLayerDragPreview(row);
-    layerDrag.moved = true;
-    row.dataset.dragging = "true";
-  }
-  // 預覽直接跟著指標；排序使用拿起前的固定槽位，不受清單重排影響。
-  layerDrag.preview.draw(deltaY);
-  const centerY = layerDrag.centerY + deltaY;
-  const target = Math.max(0, slots.findLastIndex((slot) => centerY >= slot.top));
-  let index = [...list.children].indexOf(row);
-  // 不移動持有 pointer capture 的列，改移動鄰列，避免瀏覽器中止拖曳。
-  while (index < target) { list.insertBefore(row.nextElementSibling, row); index += 1; }
-  while (index > target) { list.insertBefore(row.previousElementSibling, row.nextElementSibling); index -= 1; }
-};
-const endLayerDrag = (event) => {
-  if (event.pointerId === layerDrag?.pointerId) {
-    // 放開事件的座標為準，避免最後一筆 move 尚未處理或座標過時。
-    if (layerDrag.moved) previewLayerDrag(event);
-    const rect = layerDrag.list.getBoundingClientRect();
-    finishLayerDrag(event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom);
-  }
-};
-const cancelLayerDrag = () => finishLayerDrag(false);
-const startLayerDrag = (event, row) => {
-  if (!event.isPrimary || event.button !== 0 || layerDrag) return;
-  event.preventDefault();
-  const focusTarget = event.target.closest("button") ?? row.querySelector(".layer-select");
-  focusTarget.focus({ preventScroll: true });
-  const rect = row.getBoundingClientRect();
-  layerDrag = {
-    row, list: row.parentElement, pointerId: event.pointerId, scene: state.scene,
-    startY: event.clientY, centerY: rect.top + rect.height / 2,
-    slots: [...row.parentElement.children].map((item) => item.getBoundingClientRect()),
-    moved: false, preview: null,
-  };
-  row.setPointerCapture(event.pointerId);
-  row.addEventListener("pointermove", previewLayerDrag);
-  row.addEventListener("pointerup", endLayerDrag);
-  row.addEventListener("pointercancel", cancelLayerDrag);
-  row.addEventListener("lostpointercapture", cancelLayerDrag);
-  window.addEventListener("blur", cancelLayerDrag);
-};
-for (const list of elements.layerLists) {
-  list.closest("dialog")?.addEventListener("close", cancelLayerDrag);
-}
 
 const updateControls = ({ focus } = {}) => {
   const interactive = isInteractive();
@@ -454,7 +325,7 @@ window.addEventListener("keydown", (event) => {
 // 快速連點切換時，只採用最後一次請求的結果。每次切換都重建場景，不沿用上一份食物的狀態。
 const selectFood = async (entry) => {
   const requestId = ++state.requestId;
-  cancelLayerDrag();
+  layerList.cancel();
   input.cancel();
   setPressed(entry.id);
   clearError();
@@ -502,19 +373,15 @@ const buildPicker = (catalog) => {
   for (const picker of elements.pickers) {
     picker.replaceChildren(
       ...catalog.map((entry) => {
-        const button = Object.assign(document.createElement("button"), { type: "button", className: "sidebar-link" });
+        const button = createSidebarItem({
+          label: entry.name,
+          imageUrl: new URL("master.png", entry.manifestUrl).href,
+          onSelect: () => {
+            button.closest("dialog")?.close();
+            selectFood(entry);
+          },
+        });
         button.dataset.foodId = entry.id;
-        const thumbnail = Object.assign(document.createElement("img"), {
-          className: "sidebar-thumb",
-          src: new URL("master.png", entry.manifestUrl).href,
-          alt: "",
-        });
-        const label = Object.assign(document.createElement("span"), { textContent: entry.name });
-        button.append(thumbnail, label);
-        button.addEventListener("click", () => {
-          button.closest("dialog")?.close();
-          selectFood(entry);
-        });
         return button;
       }),
     );

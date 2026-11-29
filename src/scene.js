@@ -1,6 +1,6 @@
 // 場景狀態：每個物件的實際位置、圖層順序、拖曳、復原與重設。
 // 不吸附：零件放在哪裡就停在哪裡（使用者決定，見 docs/PRODUCT_LOG.md）。
-// 圖層順序只能用 moveLayer／reorderLayer 調整；拖曳時零件暫時畫在最上層，放下後回到原本的圖層。
+// 圖層順序只能用 reorderLayer 調整；拖曳時零件暫時畫在最上層，放下後回到原本的圖層。
 // 不碰 DOM 與 Canvas。位置以「相對於組裝位置的位移」記錄，(0,0) 就是在原位。
 // 只有這個模組能改狀態；renderer 透過 getRenderItems 讀取。
 
@@ -208,15 +208,6 @@ export const createScene = (definition, rules, { stage, interaction }) => {
     return true;
   };
 
-  // 上移（往上層）或下移一層。
-  const moveLayer = (objectId, direction) =>
-    commit(() => {
-      const index = order.indexOf(objectId);
-      const target = direction === "up" ? index + 1 : index - 1;
-      if (index < 0 || target < 0 || target >= order.length) return;
-      [order[index], order[target]] = [order[target], order[index]];
-    });
-
   // 面板位置由上到下；跨多層拖曳只建立一次復原紀錄。
   const reorderLayer = (objectId, targetIndex) => {
     if (!order.includes(objectId) || !Number.isInteger(targetIndex) || targetIndex < 0 || targetIndex >= order.length) return false;
@@ -229,12 +220,10 @@ export const createScene = (definition, rules, { stage, interaction }) => {
 
   // 圖層面板用：由上到下。
   const getLayers = () =>
-    [...order].reverse().map((id, index, list) => ({
+    [...order].reverse().map((id) => ({
       id,
       label: labelOf(id),
       assetId: definition.drawSteps.find((step) => step.objectId === id).assetId,
-      canMoveUp: index > 0,
-      canMoveDown: index < list.length - 1,
     }));
 
   return {
@@ -248,7 +237,6 @@ export const createScene = (definition, rules, { stage, interaction }) => {
     centerOf,
     // 點這個零件會一起拿起哪些零件（不改變狀態）；拖曳提示用它讓整顆草莓一起彈一下。
     idsFor: idsToDrag,
-    moveLayer,
     reorderLayer,
     labelOf,
     getOffset: (id) => offsets.get(id),

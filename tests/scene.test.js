@@ -283,21 +283,9 @@ describe("圖層順序", () => {
     assert.deepEqual(drawOrder(scene), manifestOrder());
   });
 
-  test("上移、下移改變前後順序；最上層不能再上移、最下層不能再下移", () => {
-    const scene = newCakeScene();
-
-    assert.equal(scene.moveLayer("strawberry-fruit", "down"), true);
-    assert.deepEqual(layerIds(scene).slice(0, 3), ["strawberry-calyx", "top-back-frosting", "strawberry-fruit"]);
-    assert.equal(scene.moveLayer("strawberry-calyx", "up"), false);
-    assert.equal(scene.moveLayer("sponge-lower", "down"), false);
-    const [top, , , , , bottom] = scene.getLayers();
-    assert.equal(top.canMoveUp, false);
-    assert.equal(bottom.canMoveDown, false);
-  });
-
   test("畫面與點擊都照新的前後順序：草莓移到奶油下面後，點同一處會選到奶油", () => {
     const scene = newCakeScene();
-    scene.moveLayer("strawberry-fruit", "down");
+    scene.reorderLayer("strawberry-fruit", 2);
 
     assert.ok(drawOrder(scene).indexOf("strawberry-fruit") < drawOrder(scene).indexOf("top-back-frosting"));
     assert.equal(scene.hitTest({ x: 100, y: 80 }, masksFor(cake)), "top-back-frosting");
@@ -305,8 +293,8 @@ describe("圖層順序", () => {
 
   test("調整圖層可以復原；重設會恢復原本的圖層順序", () => {
     const scene = newCakeScene();
-    scene.moveLayer("sponge-lower", "up");
-    scene.moveLayer("sponge-lower", "up");
+    scene.reorderLayer("sponge-lower", 4);
+    scene.reorderLayer("sponge-lower", 3);
 
     scene.undo();
     assert.deepEqual(layerIds(scene).slice(-2), ["sponge-lower", "cream-filling"]);
@@ -319,7 +307,7 @@ describe("圖層順序", () => {
 
   test("拖曳中的零件暫時畫在最上層，取消後回到原本的圖層", () => {
     const scene = newCakeScene();
-    scene.moveLayer("strawberry-fruit", "down");
+    scene.reorderLayer("strawberry-fruit", 2);
 
     scene.beginDrag("sponge-lower", { x: 118, y: 156 });
     assert.equal(drawOrder(scene).at(-1), "sponge-lower");
