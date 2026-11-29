@@ -260,6 +260,29 @@ describe("圖層順序", () => {
     assert.deepEqual(drawOrder(scene), manifestOrder());
   });
 
+  test("跨多層排序只需一次復原；重設還原順序", () => {
+    const scene = newCakeScene();
+    const original = layerIds(scene);
+    assert.equal(scene.reorderLayer("sponge-lower", 0), true);
+    assert.deepEqual(layerIds(scene), ["sponge-lower", ...original.slice(0, -1)]);
+    scene.undo();
+    assert.deepEqual(layerIds(scene), original);
+    assert.equal(scene.canUndo(), false);
+    assert.equal(scene.reorderLayer("strawberry-calyx", 5), true);
+    assert.deepEqual(layerIds(scene), [...original.slice(1), "strawberry-calyx"]);
+    scene.reset();
+    assert.deepEqual(layerIds(scene), original);
+  });
+
+  test("原位或無效排序不產生復原紀錄", () => {
+    const scene = newCakeScene();
+    for (const [id, target] of [["strawberry-calyx", 0], ["missing", 2], ["sponge-lower", -1], ["sponge-lower", 6]]) {
+      assert.equal(scene.reorderLayer(id, target), false);
+    }
+    assert.equal(scene.canUndo(), false);
+    assert.deepEqual(drawOrder(scene), manifestOrder());
+  });
+
   test("上移、下移改變前後順序；最上層不能再上移、最下層不能再下移", () => {
     const scene = newCakeScene();
 

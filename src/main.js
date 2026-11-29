@@ -1,6 +1,7 @@
 // 啟動頁面：讀取食物清單與遊戲規則、切換食物、拖曳、工具列、圖層面板、存成圖片，以及載入錯誤。
 // 狀態文字只給螢幕閱讀器朗讀（data-status 是 sr-only），畫面上不顯示。
 
+import { createLayerDragPreview } from "./layer-drag-preview.js";
 import { downloadPng } from "./export.js";
 import { cssToStage, fitViewport } from "./geometry.js";
 import { attachPointerInput } from "./input.js";
@@ -164,7 +165,7 @@ const iconButton = ({ icon, label, onClick, disabled, dataset = {} }) => {
   return button;
 };
 
-// 圖層清單的一列：外觀用 shadcn 的 sidebar-link，左邊縮圖＋名稱（點了選取），右邊上移、下移。
+// 圖層整列可拖曳，點一下選取；六點圖示提示這列可以換位。
 const layerRow = (layer, assetUrl) => {
   const row = document.createElement("li");
   row.className = "sidebar-link layer-row";
@@ -178,25 +179,28 @@ const layerRow = (layer, assetUrl) => {
   select.append(thumb, name);
   select.addEventListener("click", () => selectLayer(layer.id));
 
-  const actions = document.createElement("div");
-  actions.className = "layer-actions";
-  actions.append(
-    iconButton({
-      icon: "chevron-up",
-      label: `${layer.label}上移一層`,
-      disabled: !layer.canMoveUp,
-      dataset: { move: "up" },
-      onClick: () => moveLayer(layer.id, "up"),
-    }),
-    iconButton({
-      icon: "chevron-down",
-      label: `${layer.label}下移一層`,
-      disabled: !layer.canMoveDown,
-      dataset: { move: "down" },
-      onClick: () => moveLayer(layer.id, "down"),
-    }),
-  );
-  row.append(select, actions);
+  thumb.draggable = false;
+  const handle = iconButton({
+    icon: "grip-vertical",
+    label: `拖曳排序：${layer.label}（方向鍵移動，Home 置頂，End 置底）`,
+    dataset: { layerHandle: "" },
+    onClick: () => {},
+  });
+  handle.classList.add("layer-handle");
+  row.addEventListener("pointerdown", (event) => startLayerDrag(event, row));
+  row.addEventListener("keydown", (event) => {
+    if (layerDrag) {
+      if (event.key === "Escape") { event.preventDefault(); finishLayerDrag(false); }
+      return;
+    }
+    const layers = state.scene.getLayers();
+    const index = layers.findIndex((item) => item.id === layer.id);
+    const target = { ArrowUp: index - 1, ArrowDown: index + 1, Home: 0, End: layers.length - 1 }[event.key];
+    if (target === undefined) return;
+    event.preventDefault();
+    reorderLayer(layer.id, target);
+  });
+  row.append(select, handle);
   return row;
 };
 
@@ -213,9 +217,7 @@ const renderLayers = ({ focus } = {}) => {
   refreshIcons();
   if (focus && activeList >= 0) {
     const row = elements.layerLists[activeList].querySelector(`[data-layer-id="${focus.id}"]`);
-    const preferred = focus.move ? row?.querySelector(`[data-move="${focus.move}"]`) : null;
-    const target =
-      preferred && !preferred.disabled ? preferred : (row?.querySelector(focus.move ? "[data-move]:not(:disabled)" : ".layer-select") ?? row?.querySelector(".layer-select"));
+    const target = row?.querySelector(focus.handle ? "[data-layer-handle]" : ".layer-select");
     target?.focus();
   }
 };
@@ -226,14 +228,83 @@ const selectLayer = (objectId) => {
   renderLayers({ focus: { id: objectId } });
 };
 
-const moveLayer = (objectId, direction) => {
+const reorderLayer = (objectId, index) => {
   state.selectedId = objectId;
-  if (state.scene.moveLayer(objectId, direction)) {
-    announce(`${state.scene.labelOf(objectId)}${direction === "up" ? "上移" : "下移"}一層`);
+  if (state.scene.reorderLayer(objectId, index)) {
+    announce(`${state.scene.labelOf(objectId)}已移到第 ${index + 1} 層`);
   }
-  updateControls({ focus: { id: objectId, move: direction } });
+  updateControls({ focus: { id: objectId, handle: true } });
   animate();
 };
+
+// 拖曳時只預覽清單，放開才更新 scene；取消時不產生復原紀錄。
+let layerDrag = null;
+const finishLayerDrag = (apply) => {
+  if (!layerDrag) return;
+  const { row, list, pointerId, scene, preview, moved } = layerDrag;
+  const index = [...list.children].indexOf(row);
+  layerDrag = null;
+  row.removeEventListener("pointermove", previewLayerDrag);
+  row.removeEventListener("pointerup", endLayerDrag);
+  row.removeEventListener("pointercancel", cancelLayerDrag);
+  row.removeEventListener("lostpointercapture", cancelLayerDrag);
+  window.removeEventListener("blur", cancelLayerDrag);
+  if (row.hasPointerCapture(pointerId)) row.releasePointerCapture(pointerId);
+  preview?.remove();
+  if (apply && !moved && scene === state.scene) selectLayer(row.dataset.layerId);
+  else if (apply && scene === state.scene) reorderLayer(row.dataset.layerId, index);
+  else renderLayers({ focus: { id: row.dataset.layerId, handle: true } });
+};
+const previewLayerDrag = (event) => {
+  if (!layerDrag || event.pointerId !== layerDrag.pointerId) return;
+  const { row, list, startY, slots } = layerDrag;
+  const deltaY = event.clientY - startY;
+  if (!layerDrag.moved && deltaY === 0) return;
+  if (!layerDrag.moved) {
+    layerDrag.preview = createLayerDragPreview(row);
+    layerDrag.moved = true;
+    row.dataset.dragging = "true";
+  }
+  // 預覽直接跟著指標；排序使用拿起前的固定槽位，不受清單重排影響。
+  layerDrag.preview.draw(deltaY);
+  const centerY = layerDrag.centerY + deltaY;
+  const target = Math.max(0, slots.findLastIndex((slot) => centerY >= slot.top));
+  let index = [...list.children].indexOf(row);
+  // 不移動持有 pointer capture 的列，改移動鄰列，避免瀏覽器中止拖曳。
+  while (index < target) { list.insertBefore(row.nextElementSibling, row); index += 1; }
+  while (index > target) { list.insertBefore(row.previousElementSibling, row.nextElementSibling); index -= 1; }
+};
+const endLayerDrag = (event) => {
+  if (event.pointerId === layerDrag?.pointerId) {
+    // 放開事件的座標為準，避免最後一筆 move 尚未處理或座標過時。
+    if (layerDrag.moved) previewLayerDrag(event);
+    const rect = layerDrag.list.getBoundingClientRect();
+    finishLayerDrag(event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom);
+  }
+};
+const cancelLayerDrag = () => finishLayerDrag(false);
+const startLayerDrag = (event, row) => {
+  if (!event.isPrimary || event.button !== 0 || layerDrag) return;
+  event.preventDefault();
+  const focusTarget = event.target.closest("button") ?? row.querySelector(".layer-select");
+  focusTarget.focus({ preventScroll: true });
+  const rect = row.getBoundingClientRect();
+  layerDrag = {
+    row, list: row.parentElement, pointerId: event.pointerId, scene: state.scene,
+    startY: event.clientY, centerY: rect.top + rect.height / 2,
+    slots: [...row.parentElement.children].map((item) => item.getBoundingClientRect()),
+    moved: false, preview: null,
+  };
+  row.setPointerCapture(event.pointerId);
+  row.addEventListener("pointermove", previewLayerDrag);
+  row.addEventListener("pointerup", endLayerDrag);
+  row.addEventListener("pointercancel", cancelLayerDrag);
+  row.addEventListener("lostpointercapture", cancelLayerDrag);
+  window.addEventListener("blur", cancelLayerDrag);
+};
+for (const list of elements.layerLists) {
+  list.closest("dialog")?.addEventListener("close", cancelLayerDrag);
+}
 
 const updateControls = ({ focus } = {}) => {
   const interactive = isInteractive();
@@ -299,7 +370,7 @@ const input = attachPointerInput(elements.canvas, {
   isEnabled: isInteractive,
   onDragStart: (objectId, point) => {
     const { ids, label } = state.scene.beginDrag(objectId, point);
-    state.motion.pickUp(ids, objectId, point, state.scene.centerOf(ids));
+    state.motion.pickUp(ids, objectId, point, state.scene.centerOf(ids), { deform: false });
     dismissHint();
     state.selectedId = objectId;
     renderLayers();
@@ -383,6 +454,7 @@ window.addEventListener("keydown", (event) => {
 // 快速連點切換時，只採用最後一次請求的結果。每次切換都重建場景，不沿用上一份食物的狀態。
 const selectFood = async (entry) => {
   const requestId = ++state.requestId;
+  cancelLayerDrag();
   input.cancel();
   setPressed(entry.id);
   clearError();

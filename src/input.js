@@ -1,5 +1,5 @@
 // 滑鼠與觸控輸入：Pointer Events + pointer capture，一次只拖一個物件。
-// 完整處理放開、系統取消（pointercancel）、失去 capture、視窗失焦與 Esc。
+// 系統中斷、失去 capture、視窗失焦保留最後位置；明確按 Esc 才還原。
 
 export const attachPointerInput = (canvas, { toFood, hitTest, isEnabled, onDragStart, onDragMove, onDragEnd, onDragCancel }) => {
   let activePointerId = null;
@@ -52,12 +52,20 @@ export const attachPointerInput = (canvas, { toFood, hitTest, isEnabled, onDragS
 
   const handleUp = (event) => {
     if (event.pointerId !== activePointerId) return;
+    // 最後一次 move 可能尚未送達；以放開時的實際座標完成移動。
+    onDragMove(pointFrom(event));
     release();
     onDragEnd();
   };
 
-  const handleCancel = (event) => {
-    if (event.pointerId === activePointerId) cancel();
+  // 瀏覽器中斷不是玩家要求復原；保留已移動的位置，不讀可能為零的取消座標。
+  const finishInterrupted = () => {
+    if (activePointerId === null) return;
+    release();
+    onDragEnd();
+  };
+  const handleInterrupted = (event) => {
+    if (event.pointerId === activePointerId) finishInterrupted();
   };
 
   const handleKey = (event) => {
@@ -68,11 +76,11 @@ export const attachPointerInput = (canvas, { toFood, hitTest, isEnabled, onDragS
     [canvas, "pointerdown", handleDown],
     [canvas, "pointermove", handleMove],
     [canvas, "pointerup", handleUp],
-    [canvas, "pointercancel", handleCancel],
+    [canvas, "pointercancel", handleInterrupted],
     // pointerup 之後也會觸發 lostpointercapture，那時 activePointerId 已清空，不會誤判為取消。
-    [canvas, "lostpointercapture", handleCancel],
+    [canvas, "lostpointercapture", handleInterrupted],
     [canvas, "pointerleave", (event) => event.pointerType === "mouse" && activePointerId === null && setCursor(null)],
-    [window, "blur", cancel],
+    [window, "blur", finishInterrupted],
     [window, "keydown", handleKey],
   ];
   for (const [target, type, handler] of listeners) target.addEventListener(type, handler);

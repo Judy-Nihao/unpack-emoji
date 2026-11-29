@@ -1,6 +1,7 @@
 // 手感動畫：只改變畫面呈現，不改零件的實際位置（實際位置在 scene.js）。
 // - 按住時：零件完全貼著指標，不落後、不傾斜、不變形（使用者決定，見 docs/PRODUCT_LOG.md）
-// - 拿起：以零件中心放大一下下並彈一次，陰影浮起
+// - 實際拖曳（deform: false）：輪廓不縮放、不壓扁，只有陰影浮起與落下
+// - 提示與存圖的裝飾動畫：以零件中心放大一下下並彈一次，陰影浮起
 //   （不用抓取點當中心：放開縮回時零件會往抓取點收，小幅移動看起來像被吸回原位）
 // - 放下：放大回彈，柔軟材質壓扁再彈回，陰影落下
 // - 組回原樣、拆開、復原：零件以柔和的彈簧飛到新位置
@@ -45,7 +46,7 @@ export const createMotion = ({ objectIds, getOffset, materialOf, reducedMotion =
   };
 
   // center：零件看得到的範圍的中心（scene.centerOf）；沒給時退回用抓取點。
-  const pickUp = (ids, primaryId, point, center = point) => {
+  const pickUp = (ids, primaryId, point, center = point, { deform = true } = {}) => {
     // 同一個物件上一個手勢還沒停穩時，接著用它的狀態，避免畫面跳一下。
     const previous = gestures.find((gesture) => gesture.ids.some((id) => ids.includes(id)));
     gestures = gestures.filter((gesture) => gesture !== previous);
@@ -58,6 +59,7 @@ export const createMotion = ({ objectIds, getOffset, materialOf, reducedMotion =
     const primaryOffset = getOffset(primaryId);
     const gesture = {
       ids,
+      deform,
       material: materialParams(materialOf(primaryId)),
       // 變形中心相對於零件的位置：放大、回彈、壓扁都以零件中心為準，放下時中心不動。
       pivot: { x: center.x - primaryOffset.x, y: center.y - primaryOffset.y },
@@ -74,8 +76,13 @@ export const createMotion = ({ objectIds, getOffset, materialOf, reducedMotion =
   const release = () => {
     if (!held) return;
     held.held = false;
-    if (held.material.squash) held.squash.v += held.material.squash.dropKick;
-    for (const id of held.ids) positions.get(id).held = false;
+    if (held.deform && held.material.squash) held.squash.v += held.material.squash.dropKick;
+    for (const id of held.ids) {
+      const position = positions.get(id);
+      // move 與 release 之間不一定有動畫幀；先同步最終位置，放下時不回追舊位置。
+      snapTo(position, getOffset(id));
+      position.held = false;
+    }
     held = null;
   };
 
@@ -86,7 +93,7 @@ export const createMotion = ({ objectIds, getOffset, materialOf, reducedMotion =
 
   const stepGesture = (gesture, dt) => {
     const m = gesture.material;
-    const scaleTarget = gesture.held ? m.pickupScale : 1;
+    const scaleTarget = gesture.held && gesture.deform ? m.pickupScale : 1;
     const scaleSpring = gesture.held ? m.pickupSpring : m.dropSpring;
     integrate(dt, (h) => {
       stepSpring(gesture.scale, scaleTarget, scaleSpring, h);
@@ -134,6 +141,7 @@ export const createMotion = ({ objectIds, getOffset, materialOf, reducedMotion =
     const gesture = gestureOf(objectId);
     if (!gesture) return { offset, transform: null, lift: 0 };
     if (reduced) return { offset, transform: null, lift: gesture.held ? 1 : 0 };
+    if (!gesture.deform) return { offset, transform: null, lift: Math.max(0, gesture.lift.x) };
     const q = gesture.squash.x;
     return {
       offset,

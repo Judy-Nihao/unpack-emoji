@@ -132,10 +132,6 @@ const main = async () => {
     await waitFor(`document.querySelector("[data-status]").textContent.startsWith(${JSON.stringify(readyText)})`, id);
     await waitSettled(id);
   };
-  const clickLabel = async (label) => {
-    await evaluate(`document.querySelector('[aria-label=${JSON.stringify(label)}]').click()`);
-    await waitFrame();
-  };
   const layerNames = () => evaluate(`[...document.querySelector("[data-layer-list]").querySelectorAll(".layer-name")].map((n) => n.textContent)`);
   const downloadDir = path.join(outDir, "downloads");
   const waitForDownload = async () => {
@@ -182,21 +178,35 @@ const main = async () => {
       await dragFood({ x: 20, y: 20 }, { x: 120, y: 120 }, touch);
       check((await status()) === "試著拿起草莓" && (await looksAssembled()).ok, "拖透明處不會拿起任何零件");
 
-      // 拿起手感：按住不動，零件放大並浮起陰影；放開後彈回原樣。
+      // 以紅色果肉輪廓量測尺寸，排除陰影；實際拖曳不再放大與壓扁。
+      const fruitBounds = () => evaluate(`(() => {
+        const data = ${readCanvas}; const width = ${CANVAS}.width;
+        const box = { left: width, top: ${CANVAS}.height, right: 0, bottom: 0 };
+        for (let i = 0; i < data.length; i += 4) {
+          if (data[i + 3] < 230 || data[i] <= data[i + 1] * 2 || data[i] <= data[i + 2] * 2) continue;
+          const x = (i / 4) % width, y = Math.floor(i / 4 / width);
+          box.left = Math.min(box.left, x); box.top = Math.min(box.top, y);
+          box.right = Math.max(box.right, x); box.bottom = Math.max(box.bottom, y);
+        }
+        return box;
+      })()`);
+      const restingBounds = await fruitBounds();
       const fruitClient = await toClient(fruit);
       await pointer.down(fruitClient, touch);
       await sleep(250);
       await waitFrame();
       const heldDiff = await changedPixels("assembled");
+      const heldBounds = await fruitBounds();
+      check(JSON.stringify(heldBounds) === JSON.stringify(restingBounds), "拿起前後果肉輪廓尺寸與位置相同", JSON.stringify({ restingBounds, heldBounds }));
       await shot("1-held");
       await pointer.up(fruitClient, touch);
       const settleAfterTap = await waitSettled("點一下後停穩");
-      check(heldDiff > 2000, "按住時零件放大並浮起陰影", `${heldDiff} 個像素不同`);
+      check(heldDiff > 0, "按住時浮起陰影", `${heldDiff} 個像素不同`);
       let view = await looksAssembled();
       check(view.ok && (await disabled("undo")), "點一下沒移動：彈回原樣，不記入復原", view.detail);
       check(settleAfterTap <= 700, "點一下後很快停穩", `${settleAfterTap}ms`);
 
-      // 拖曳中：快速移動時截圖（傾斜、拉長、陰影），放開後停穩。
+      // 拖曳中：快速移動時截圖（陰影），放開後停穩。
       const moveOut = { x: 150, y: -40 };
       const fruitOut = await dragFood(fruit, add(fruit, moveOut), touch, { release: false, steps: 6, stepMs: 8 });
       await shot("2-dragging");
@@ -241,6 +251,27 @@ const main = async () => {
       await waitSettled("拆開");
       check((await status()).startsWith("拆開了") && flying, "按「拆開」，零件以動畫移過去", await status());
       await shot("4-exploded");
+      await remember("exploded");
+      const leafOffset = await evaluate(`(async () => (await (await fetch('/data/game.json')).json()).foods['${CAKE}'].exploded['strawberry-calyx'])()`);
+      const separateLeaf = add(calyx, leafOffset);
+      await dragFood(separateLeaf, add(separateLeaf, { x: 1, y: 0.5 }), touch, { steps: 1, stepMs: 0 });
+      await waitSettled("拆開後微調");
+      check((await status()) === "移動了草莓葉" && (await changedPixels("exploded")) > 0, "拆開後只移動 1px 也保留放開位置", await status());
+      await clickAction("undo");
+      await waitSettled("復原微調");
+      // 瀏覽器中斷拖曳時，保留最後位置；只有明確按 Esc 才復原。
+      await evaluate(`document.querySelector('[data-stage-canvas]').addEventListener('pointerdown',event=>{window.__interruptedPointerId=event.pointerId},{once:true})`);
+      const interruptedStart = await toClient(separateLeaf);
+      const interruptedEnd = await toClient(add(separateLeaf, { x: 1, y: 0.5 }));
+      await pointer.down(interruptedStart, touch);
+      await pointer.move(interruptedEnd, touch);
+      if (touch) await send("Input.dispatchTouchEvent", { type: "touchCancel", touchPoints: [] });
+      else await evaluate(`document.querySelector('[data-stage-canvas]').releasePointerCapture(window.__interruptedPointerId)`);
+      if (!touch) await pointer.up(interruptedEnd, false); // touchCancel 已結束觸控序列。
+      await waitSettled("系統中斷後放下");
+      check((await status()) === "移動了草莓葉" && (await changedPixels("exploded")) > 0, "系統中斷拖曳保留最後位置，不整塊還原", await status());
+      await clickAction("undo");
+      await waitSettled("復原中斷拖曳");
       await clickAction("undo");
       await waitSettled("復原");
       view = await looksAssembled();
@@ -252,18 +283,96 @@ const main = async () => {
         "圖層面板由上到下列出零件",
         (await layerNames()).join("、"),
       );
-      await clickLabel("草莓下移一層");
+      if (touch) {
+        await evaluate(`document.querySelector('[data-sidebar-mobile="layer-sheet"]').click()`);
+        await sleep(300); // 抽屜滑入完成後才量把手的位置。
+      }
+      const layerPoint = async (id, area = ".layer-name") => evaluate(`(() => {
+        const list = [...document.querySelectorAll('[data-layer-list]')].find((item) => item.getBoundingClientRect().width > 0);
+        const rect = list.querySelector('[data-layer-id="${id}"] ${area}').getBoundingClientRect();
+        return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+      })()`);
+      // 列名、縮圖與把手都可拿起；小幅連續移動必須立即有視覺回饋。
+      for (const area of [".layer-name", ".sidebar-thumb", "[data-layer-handle]"]) {
+        const start = await layerPoint("strawberry-fruit", area);
+        await pointer.down(start, touch);
+        const previewTop = () => evaluate(`(() => {
+          const canvas = document.querySelector('[data-layer-drag-preview]');
+          if (!canvas) return null;
+          const ctx = canvas.getContext('2d');
+          const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+          for (let y = 0; y < canvas.height; y++) {
+            for (let x = 0; x < canvas.width; x++) {
+              if (data[(y * canvas.width + x) * 4 + 3]) return y / devicePixelRatio;
+            }
+          }
+          return null;
+        })()`);
+        await pointer.move({ x: start.x, y: start.y + 8 }, touch);
+        const firstTop = await previewTop();
+        await pointer.move({ x: start.x, y: start.y + 16 }, touch);
+        const secondTop = await previewTop();
+        check(firstTop !== null && secondTop !== null && Math.abs(secondTop - firstTop - 8) < 1, "抓" + area + "時整列即時跟隨指標");
+        await pointer.up({ x: start.x, y: start.y + 16 }, touch);
+      }
+      const from = await layerPoint("strawberry-fruit");
+      const target = await layerPoint("top-back-frosting");
+      await pointer.down(from, touch);
+      const travel = target.y + 1 - from.y;
+      for (let step = 1; step <= 12; step += 1) {
+        await pointer.move({ x: from.x, y: from.y + travel * step / 12 }, touch);
+      }
+      const previewOrder = JSON.stringify(await layerNames());
+      for (let step = 0; step < 5; step += 1) await pointer.move({ x: target.x, y: target.y + 1 }, touch);
+      check(JSON.stringify(await layerNames()) === previewOrder, "游標停住時清單不反覆跳位");
+      await shot("layer-dragging");
+      await pointer.up({ x: target.x, y: target.y + 1 }, touch);
+      if (touch) await evaluate(`document.querySelector('dialog[open]').close()`);
       await waitSettled("圖層下移");
       const reordered = await changedPixels("assembled");
       check(
         (await layerNames())[2] === "草莓" && reordered > 300 && !(await disabled("undo")),
-        "按「下移」後草莓被奶油外層蓋住，可以復原",
+        "拖曳排序後草莓被奶油外層蓋住，可以復原",
         `${(await layerNames()).join("、")}，${reordered} 個像素不同`,
       );
       await clickAction("undo");
       await waitSettled("復原圖層");
       view = await looksAssembled();
       check(view.ok && (await layerNames())[1] === "草莓", "復原後圖層順序回到原本", view.detail);
+
+      // 跨多層排序、取消與鍵盤操作（手機使用實際抽屜）。
+      if (touch) {
+        await evaluate(`document.querySelector('[data-sidebar-mobile="layer-sheet"]').click()`);
+        await sleep(300); // 抽屜滑入完成後才量把手的位置。
+      }
+      const originalLayers = JSON.stringify(await layerNames());
+      const lower = await layerPoint("sponge-lower");
+      const upper = await layerPoint("strawberry-calyx");
+      await pointer.down(lower, touch);
+      await pointer.move({ x: upper.x, y: upper.y - 1 }, touch);
+      await pointer.up({ x: upper.x, y: upper.y - 1 }, touch);
+      check((await layerNames())[0] === "下層蛋糕", "可以跨多層拖到最上方");
+      await clickAction("undo");
+      check(JSON.stringify(await layerNames()) === originalLayers, "跨多層拖曳只需復原一次");
+      const cancelFrom = await layerPoint("sponge-lower");
+      const cancelTo = await layerPoint("strawberry-calyx");
+      await pointer.down(cancelFrom, touch);
+      await pointer.move({ x: cancelTo.x, y: cancelTo.y - 1 }, touch);
+      if (touch) await send("Input.dispatchTouchEvent", { type: "touchCancel", touchPoints: [] });
+      else {
+        await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+        await pointer.up(cancelTo, false);
+      }
+      check(JSON.stringify(await layerNames()) === originalLayers, "取消拖曳保留原順序");
+      const keyboardHandle = `(() => {
+        const list = [...document.querySelectorAll('[data-layer-list]')].find((item) => item.getBoundingClientRect().width > 0);
+        return list.querySelector('[data-layer-id="strawberry-fruit"] [data-layer-handle]');
+      })()`;
+      await evaluate(`${keyboardHandle}.focus()`);
+      await send("Input.dispatchKeyEvent", { type: "keyDown", key: "ArrowDown", code: "ArrowDown", windowsVirtualKeyCode: 40 });
+      check((await layerNames())[2] === "草莓", "鍵盤方向鍵可以排序");
+      await clickAction("undo");
+      if (touch) await evaluate(`document.querySelector('dialog[open]').close()`);
 
       // 存成圖片：下載一張 PNG，畫面不受影響。
       await rm(downloadDir, { recursive: true, force: true });

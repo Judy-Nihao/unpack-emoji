@@ -105,6 +105,24 @@ describe("按住拖曳", () => {
 
 describe("放下", () => {
   for (const material of materials) {
+    test(`${material}：拆開的零件小幅移動後立刻放開，每一幀都停在最後位置`, () => {
+      const offset = { x: 100, y: -40 };
+      const motion = createMotion({ objectIds: ["a"], getOffset: () => offset, materialOf: () => material });
+      motion.pickUp(["a"], "a", { x: 140, y: 20 });
+      motion.step(FRAME);
+      offset.x += 0.5;
+      offset.y -= 0.25;
+      assert.deepEqual(motion.visualFor("a").offset, offset);
+      // pointermove 和 pointerup 可以發生在同一個動畫幀，不能依賴 step 先執行。
+      motion.release();
+      for (let frame = 0; frame < 60; frame += 1) {
+        assert.deepEqual(motion.visualFor("a").offset, offset, `放開後第 ${frame} 幀不應往舊位置移動`);
+        motion.step(FRAME);
+      }
+    });
+  }
+
+  for (const material of materials) {
     test(`${material}：放下後 350ms 內停穩，停在放開的位置`, () => {
       const r = simulate(material);
 
@@ -150,6 +168,27 @@ describe("小幅移動後放下（使用者回報：看起來會被吸回去）"
     const map = (x) => offset.x + transform.pivot.x + (x - transform.pivot.x) * sx;
     return { left: map(left), right: map(right) };
   };
+
+  test("實際拖曳：微調後放開，左右邊緣都保持在放開時的位置", () => {
+    const scene = createScene(cake, rules, game);
+    scene.explode();
+    const motion = createMotion({
+      objectIds: cake.objects.map((o) => o.id), getOffset: scene.getOffset, materialOf: (id) => rules.materials[id],
+    });
+    const grab = { x: 50, y: 260 };
+    const { ids } = scene.beginDrag("sponge-lower", grab);
+    motion.pickUp(ids, "sponge-lower", grab, scene.centerOf(ids), { deform: false });
+    for (let frame = 0; frame < 30; frame += 1) motion.step(FRAME);
+    scene.dragTo({ x: grab.x + 1, y: grab.y });
+    const releasedEdges = visibleEdges(motion, scene);
+    scene.endDrag();
+    motion.release();
+    for (let frame = 0; frame < 60; frame += 1) motion.step(FRAME);
+    const settledEdges = visibleEdges(motion, scene);
+    assert.ok(Math.abs(settledEdges.right - releasedEdges.right) < 0.01,
+      `放開後右緣往回縮 ${releasedEdges.right - settledEdges.right}px（只拖動了 1px）`);
+    assert.ok(Math.abs(settledEdges.left - releasedEdges.left) < 0.01);
+  });
 
   test("按住零件邊緣移動 6px 後放下，回彈時零件中心不動，不會往抓取點縮回", () => {
     const scene = createScene(cake, rules, game);

@@ -242,14 +242,14 @@
     }
   }
 
-  /* 觸控裝置（不論螢幕大小）：工具列、抽屜開關、圖層上移下移至少 44px 高，手指好按。 */
+  /* 觸控裝置（不論螢幕大小）：工具列、抽屜開關、圖層拖曳把手至少 44px 高，手指好按。 */
   @media (pointer: coarse) {
     .stage-column .toolbar .btn,
     .sheet-triggers .btn {
       height: 2.75rem;
     }
 
-    .layer-actions .btn {
+    .layer-handle.btn {
       width: 2.75rem;
       height: 2.75rem;
     }
@@ -448,10 +448,14 @@
   }
 
   .layer-row {
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
     padding: 0.25rem 0.25rem 0.25rem 0.5rem;
   }
 
   .layer-select {
+    cursor: inherit;
     display: flex;
     flex: 1;
     align-items: center;
@@ -474,38 +478,30 @@
     white-space: nowrap;
   }
 
-  /* 圖層的上移／下移退到背景：平常淡化，滑過、鍵盤焦點或選取該列時才清楚。 */
-  .layer-actions {
-    display: flex;
+  /* 整列拖曳；圖示沿用 shadcn ghost 按鈕，位置預覽由 Canvas 繪製。 */
+  .layer-handle.btn {
     flex-shrink: 0;
-  }
-
-  .layer-actions .btn {
     color: var(--muted-foreground);
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
   }
 
-  @media (hover: hover) {
-    .layer-actions {
-      opacity: 0.35;
-      transition: opacity 150ms ease;
-    }
-
-    .layer-row:hover .layer-actions,
-    .layer-row:focus-within .layer-actions,
-    .layer-row[data-active="true"] .layer-actions {
-      opacity: 1;
-    }
+  .layer-row[data-dragging="true"] {
+    opacity: 0;
   }
 
-  .layer-row:hover .layer-actions .btn:not(:disabled),
-  .layer-row[data-active="true"] .layer-actions .btn:not(:disabled) {
-    color: var(--sidebar-accent-foreground);
+  .layer-row[data-dragging="true"] .layer-handle {
+    cursor: grabbing;
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .layer-actions {
-      transition: none;
-    }
+  .layer-drag-preview {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1;
   }
 
   .layer-note {
