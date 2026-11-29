@@ -328,7 +328,25 @@ describe("拆開", () => {
   });
 });
 
+describe("查詢會一起拿起的零件", () => {
+  test("idsFor 回答點某個零件會拿起哪些零件，不改變任何狀態", () => {
+    const scene = newCakeScene();
+
+    assert.deepEqual(scene.idsFor("strawberry-fruit"), ["strawberry-fruit", "strawberry-calyx"]);
+    assert.deepEqual(scene.idsFor("sponge-lower"), ["sponge-lower"]);
+    assert.equal(scene.isDragging(), false);
+    assert.equal(scene.canUndo(), false);
+  });
+});
+
 describe("遊戲規則檢查", () => {
+  test("game.json 的 nudge 指到不存在的零件時列出問題", () => {
+    assert.throws(
+      () => createScene(cake, { nudge: "ghost-berry" }, game),
+      (error) => error.details.some((d) => d.includes("ghost-berry")),
+    );
+  });
+
   test("game.json 指定了不存在的材質時列出問題", () => {
     const rules = { materials: { "sponge-lower": "jelly", ghost: "cream" } };
 

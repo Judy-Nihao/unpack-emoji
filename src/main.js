@@ -22,6 +22,9 @@ const elements = {
   errorMessage: document.querySelector("[data-error-message]"),
   errorDetails: document.querySelector("[data-error-details]"),
   layerLists: [...document.querySelectorAll("[data-layer-list]")],
+  hint: document.querySelector("[data-stage-hint]"),
+  hintText: document.querySelector("[data-stage-hint-text]"),
+  hintClose: document.querySelector("[data-stage-hint-close]"),
   actions: {
     explode: document.querySelector('[data-action="explode"]'),
     undo: document.querySelector('[data-action="undo"]'),
@@ -84,6 +87,59 @@ const animate = () => {
 const announce = (text) => {
   elements.status.textContent = text;
 };
+
+// 料理區上的操作提示（不是狀態文字）。可拖的食物：第一次拖曳或按關閉後記住，不再出現。
+const HINT_DISMISSED_KEY = "unpack-emoji:drag-hint-dismissed:v1";
+const NUDGE_DELAY_MS = 500;
+const NUDGE_HOLD_MS = 180;
+
+const hintDismissed = () => {
+  try {
+    return localStorage.getItem(HINT_DISMISSED_KEY) === "1";
+  } catch {
+    return false;
+  }
+};
+
+const showHint = (text, { dismissible }) => {
+  elements.hintText.textContent = text;
+  elements.hint.dataset.dismissible = String(dismissible);
+  elements.hint.hidden = false;
+};
+
+const hideHint = () => {
+  elements.hint.hidden = true;
+};
+
+const dismissHint = () => {
+  if (elements.hint.hidden || elements.hint.dataset.dismissible !== "true") return;
+  hideHint();
+  try {
+    localStorage.setItem(HINT_DISMISSED_KEY, "1");
+  } catch {
+    // 無法儲存時只是下次會再顯示一次。
+  }
+};
+
+// 讓提示指到的零件自己彈一下（拿起再放下的手感），示範「這可以拿起來」。減少動態效果時不做。
+const nudge = (objectId) => {
+  if (!state.scene || reducedMotionQuery.matches) return;
+  const scene = state.scene;
+  setTimeout(() => {
+    if (state.scene !== scene || scene.isDragging()) return;
+    const ids = scene.idsFor(objectId);
+    const center = scene.centerOf(ids);
+    state.motion.pickUp(ids, objectId, center, center);
+    animate();
+    setTimeout(() => {
+      if (state.scene !== scene || scene.isDragging()) return;
+      state.motion.release();
+      animate();
+    }, NUDGE_HOLD_MS);
+  }, NUDGE_DELAY_MS);
+};
+
+elements.hintClose.addEventListener("click", dismissHint);
 
 // Lucide（CDN）把 <i data-lucide> 換成 SVG；CDN 沒載到時按鈕仍有文字或 aria-label。
 const refreshIcons = () => window.lucide?.createIcons();
@@ -239,6 +295,7 @@ const input = attachPointerInput(elements.canvas, {
   onDragStart: (objectId, point) => {
     const { ids, label } = state.scene.beginDrag(objectId, point);
     state.motion.pickUp(ids, objectId, point, state.scene.centerOf(ids));
+    dismissHint();
     state.selectedId = objectId;
     renderLayers();
     announce(`拿起了${label}`);
@@ -331,6 +388,11 @@ const selectFood = async (entry) => {
       reducedMotion: reducedMotionQuery.matches,
     });
     announce(rules.hint ?? `${entry.name}已組好`);
+    if (!rules.interactive && rules.hint) showHint(rules.hint, { dismissible: false });
+    else if (rules.interactive && rules.hint && !hintDismissed()) {
+      showHint(rules.hint, { dismissible: true });
+      if (rules.nudge) nudge(rules.nudge);
+    } else hideHint();
     updateControls();
     render();
   } catch (error) {

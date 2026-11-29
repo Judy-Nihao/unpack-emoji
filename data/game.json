@@ -12,6 +12,7 @@
     "strawberry-shortcake": {
       "interactive": true,
       "hint": "試著拿起草莓",
+      "nudge": "strawberry-fruit",
       "labels": {
         "strawberry-fruit": "草莓",
         "strawberry-calyx": "草莓葉",

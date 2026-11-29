@@ -22,6 +22,7 @@ const validateRules = (definition, rules) => {
   const errors = [];
   for (const id of Object.keys(rules.labels ?? {}))
     if (!objectIds.has(id)) errors.push(`labels 有不存在的零件：${id}`);
+  if (rules.nudge && !objectIds.has(rules.nudge)) errors.push(`nudge 指到不存在的零件：${rules.nudge}`);
   for (const id of Object.keys(rules.exploded ?? {}))
     if (!objectIds.has(id)) errors.push(`exploded 有不存在的零件：${id}`);
   for (const [id, material] of Object.entries(rules.materials ?? {})) {
@@ -235,6 +236,8 @@ export const createScene = (definition, rules, { stage, interaction }) => {
     getRenderItems,
     getLayers,
     centerOf,
+    // 點這個零件會一起拿起哪些零件（不改變狀態）；拖曳提示用它讓整顆草莓一起彈一下。
+    idsFor: idsToDrag,
     moveLayer,
     labelOf,
     getOffset: (id) => offsets.get(id),

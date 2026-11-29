@@ -141,7 +141,8 @@ const main = async () => {
   const waitForDownload = async () => {
     for (let i = 0; i < 50; i += 1) {
       const files = (await readdir(downloadDir).catch(() => [])).filter((name) => name.endsWith(".png"));
-      if (files.length > 0) return files[0];
+      // Chrome 可能還在寫入；等檔頭讀得出 PNG 尺寸才算下載完成。
+      if (files.length > 0 && readPngSize(await readFile(path.join(downloadDir, files[0])).catch(() => Buffer.alloc(0)))) return files[0];
       await sleep(100);
     }
     return null;
@@ -157,6 +158,8 @@ const main = async () => {
       await send("Emulation.setDeviceMetricsOverride", viewport);
       await send("Emulation.setTouchEmulationEnabled", touch ? { enabled: true, maxTouchPoints: 1 } : { enabled: false });
       await setReducedMotion(false);
+      // 每一輪都當作第一次來：清掉「已關閉拖曳提示」的紀錄（上一輪拖過會記住）。
+      await evaluate(`(() => { try { localStorage.clear(); } catch {} })()`);
       await send("Page.navigate", { url: browser.url });
       await waitFor(`document.querySelector("[data-status]")?.textContent === "試著拿起草莓"`, "蛋糕載入");
 
@@ -164,8 +167,12 @@ const main = async () => {
       const fruit = await opaquePoint("strawberry-fruit");
       const calyx = await opaquePoint("strawberry-calyx");
       const sponge = await opaquePoint("sponge-lower");
+      // 第一次進來時草莓會自己彈一下（拖曳提示），等它跑完再記錄組好的畫面。
+      await sleep(1000);
       await waitSettled("初始畫面");
       await remember("assembled");
+      const hintText = () => evaluate(`document.querySelector("[data-stage-hint]").hidden ? null : document.querySelector("[data-stage-hint-text]").textContent`);
+      check((await hintText()) === "試著拿起草莓", "第一次進來時料理區顯示拖曳提示", String(await hintText()));
       check(await disabled("undo"), "一開始「復原」不能按");
       check(await disabled("reset"), "一開始「重設」不能按");
       check(!(await disabled("explode")), "一開始「拆開」可以按");
@@ -196,6 +203,7 @@ const main = async () => {
       await pointer.up(fruitOut, touch);
       const settleAfterDrop = await waitSettled("放下草莓後停穩");
       check((await status()) === "拿出了整顆草莓", "拿出整顆草莓", await status());
+      check((await hintText()) === null, "第一次拖曳後提示消失");
       check(settleAfterDrop <= 700, "放下後很快停穩", `${settleAfterDrop}ms`);
       check(!(await disabled("undo")) && !(await disabled("reset")), "拿出後可以復原、重設");
       await shot("3-strawberry-out");
@@ -300,11 +308,13 @@ const main = async () => {
       await remember("tea");
       await dragFood({ x: 128, y: 150 }, { x: 250, y: 150 }, touch);
       check((await changedPixels("tea")) === 0, "奶茶目前不能拖曳");
+      check(((await hintText()) ?? "").startsWith("珍珠奶茶的拆解還在製作中"), "奶茶在料理區說明為什麼不能拖", String(await hintText()));
       check((await disabled("explode")) && (await disabled("undo")) && (await disabled("reset")), "奶茶的按鈕都不能按");
 
       await selectFood(CAKE, "試著拿起草莓");
       view = await looksAssembled();
       check(view.ok, "切回蛋糕時是組好的新狀態", view.detail);
+      check((await hintText()) === null, "拖過一次之後，提示不會再出現");
     }
   } finally {
     await browser.close();
