@@ -29,6 +29,17 @@
     color: inherit;
   }
 
+  /* 瀏覽器內建的外觀也用專案配色：選取文字用淡粉底，捲軸細、用邊框色。 */
+  ::selection {
+    background: var(--secondary);
+    color: var(--secondary-foreground);
+  }
+
+  html {
+    scrollbar-color: var(--border) transparent;
+    scrollbar-width: thin;
+  }
+
   h1,
   p,
   ol,
