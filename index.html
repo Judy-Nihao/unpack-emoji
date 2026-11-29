@@ -21,6 +21,12 @@
         <canvas class="stage" role="img" aria-label="料理區" data-stage-canvas></canvas>
       </section>
 
+      <div class="controls" role="group" aria-label="操作">
+        <button type="button" class="control" data-action="explode" disabled>拆開</button>
+        <button type="button" class="control" data-action="undo" disabled>復原</button>
+        <button type="button" class="control" data-action="reset" disabled>重設</button>
+      </div>
+
       <p class="status" role="status" aria-live="polite" data-status></p>
 
       <div class="load-error" role="alert" hidden data-error>

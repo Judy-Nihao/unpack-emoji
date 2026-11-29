@@ -10,6 +10,7 @@
     "dev": "node scripts/dev-server.mjs",
     "test": "node --test \"tests/**/*.test.js\"",
     "import": "node scripts/import-food.mjs",
-    "check:render": "node scripts/check-render.mjs"
+    "check:render": "node scripts/check-render.mjs",
+    "check:interaction": "node scripts/check-interaction.mjs"
   }
 }

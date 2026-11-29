@@ -1,0 +1,265 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { describe, test } from "node:test";
+import { buildFoodDefinition } from "../src/loader.js";
+import { createScene } from "../src/scene.js";
+
+const projectRoot = new URL("../", import.meta.url);
+const readJson = async (relative) => JSON.parse(await readFile(new URL(relative, projectRoot), "utf8"));
+
+const game = await readJson("data/game.json");
+const cakeManifest = await readJson("assets/emoji-source/strawberry-shortcake/manifest.json");
+const cake = buildFoodDefinition(cakeManifest, {
+  id: "strawberry-shortcake",
+  name: "草莓鮮奶油蛋糕",
+  manifestUrl: "http://localhost/assets/emoji-source/strawberry-shortcake/manifest.json",
+});
+
+// 預設每張圖完全不透明；可以指定某些圖完全透明。
+const masksFor = (definition, transparent = []) =>
+  new Map(
+    definition.assets.map((asset) => [
+      asset.id,
+      { width: 256, height: 256, alpha: new Uint8Array(256 * 256).fill(transparent.includes(asset.id) ? 0 : 255) },
+    ]),
+  );
+
+const newCakeScene = () => createScene(cake, game.foods["strawberry-shortcake"], game);
+const offsetOf = (scene, id) => scene.getOffset(id);
+const drawOrder = (scene) => scene.getRenderItems().filter((item) => !item.ghost).map((item) => item.step.id);
+
+// 從 from 拖到 to 再放開。
+const drag = (scene, objectId, from, to) => {
+  scene.beginDrag(objectId, from);
+  scene.dragTo(to);
+  return scene.endDrag();
+};
+
+const STRAWBERRY = { x: 114, y: 66 };
+const FAR_AWAY = { x: 300, y: 300 };
+
+describe("拿起與放下", () => {
+  test("草莓在蛋糕上時，拿起果肉會連綠葉一起移動，放開後停在放開的位置", () => {
+    const scene = newCakeScene();
+
+    const result = drag(scene, "strawberry-fruit", STRAWBERRY, { x: 214, y: 26 });
+
+    assert.equal(result.result, "taken-out");
+    assert.equal(result.label, "整顆草莓");
+    assert.deepEqual(offsetOf(scene, "strawberry-fruit"), { x: 100, y: -40 });
+    assert.deepEqual(offsetOf(scene, "strawberry-calyx"), { x: 100, y: -40 });
+  });
+
+  test("草莓在蛋糕上時，抓綠葉也是拿起整顆草莓", () => {
+    const scene = newCakeScene();
+
+    drag(scene, "strawberry-calyx", { x: 130, y: 51 }, { x: 180, y: 51 });
+
+    assert.deepEqual(offsetOf(scene, "strawberry-fruit"), { x: 50, y: 0 });
+    assert.deepEqual(offsetOf(scene, "strawberry-calyx"), { x: 50, y: 0 });
+  });
+
+  test("拖曳中的零件畫在最上層", () => {
+    const scene = newCakeScene();
+
+    scene.beginDrag("sponge-lower", { x: 118, y: 156 });
+
+    assert.equal(drawOrder(scene).at(-1), "sponge-lower");
+  });
+
+  test("零件不能被拖出舞台", () => {
+    const scene = newCakeScene();
+
+    drag(scene, "sponge-lower", { x: 118, y: 156 }, { x: 5000, y: -5000 });
+
+    // 舞台在食物座標中的範圍是 -96 ~ 352；抓取點停在邊界上。
+    assert.deepEqual(offsetOf(scene, "sponge-lower"), { x: 352 - 118, y: -96 - 156 });
+  });
+});
+
+describe("吸附放回", () => {
+  test("在原位附近放開會吸回原位，並恢復原本的前後順序", () => {
+    const scene = newCakeScene();
+    drag(scene, "sponge-upper", { x: 119, y: 101 }, FAR_AWAY);
+
+    const result = drag(scene, "sponge-upper", FAR_AWAY, { x: 119 + 10, y: 101 - 8 });
+
+    assert.equal(result.result, "returned");
+    assert.deepEqual(offsetOf(scene, "sponge-upper"), { x: 0, y: 0 });
+    assert.deepEqual(drawOrder(scene), cake.drawSteps.map((step) => step.id));
+  });
+
+  test("拖曳中接近原位時出現提示影子，離開後消失", () => {
+    const scene = newCakeScene();
+    drag(scene, "sponge-upper", { x: 119, y: 101 }, FAR_AWAY);
+
+    scene.beginDrag("sponge-upper", FAR_AWAY);
+    scene.dragTo({ x: 125, y: 105 });
+    const nearGhosts = scene.getRenderItems().filter((item) => item.ghost);
+    scene.dragTo(FAR_AWAY);
+    const farGhosts = scene.getRenderItems().filter((item) => item.ghost);
+
+    assert.deepEqual(nearGhosts.map((item) => [item.step.id, item.offset]), [["sponge-upper", { x: 0, y: 0 }]]);
+    assert.equal(farGhosts.length, 0);
+  });
+
+  test("離原位太遠就不吸附", () => {
+    const scene = newCakeScene();
+
+    const result = drag(scene, "sponge-upper", { x: 119, y: 101 }, { x: 119 + 60, y: 101 });
+
+    assert.equal(result.result, "taken-out");
+    assert.deepEqual(offsetOf(scene, "sponge-upper"), { x: 60, y: 0 });
+  });
+});
+
+describe("草莓拆解", () => {
+  test("草莓拿出蛋糕後，抓綠葉只會拔下綠葉", () => {
+    const scene = newCakeScene();
+    drag(scene, "strawberry-fruit", STRAWBERRY, { x: 214, y: 26 });
+
+    const result = drag(scene, "strawberry-calyx", { x: 230, y: 11 }, { x: 280, y: 11 });
+
+    assert.equal(result.label, "草莓葉");
+    assert.deepEqual(offsetOf(scene, "strawberry-fruit"), { x: 100, y: -40 });
+    assert.deepEqual(offsetOf(scene, "strawberry-calyx"), { x: 150, y: -40 });
+  });
+
+  test("把綠葉放回果肉附近會接回去，之後又能整顆一起拿", () => {
+    const scene = newCakeScene();
+    drag(scene, "strawberry-fruit", STRAWBERRY, { x: 214, y: 26 });
+    drag(scene, "strawberry-calyx", { x: 230, y: 11 }, { x: 280, y: 11 });
+
+    const result = drag(scene, "strawberry-calyx", { x: 280, y: 11 }, { x: 235, y: 15 });
+    drag(scene, "strawberry-fruit", { x: 214, y: 26 }, { x: 114, y: 66 });
+
+    assert.equal(result.result, "attached");
+    assert.deepEqual(offsetOf(scene, "strawberry-fruit"), { x: 0, y: 0 });
+    assert.deepEqual(offsetOf(scene, "strawberry-calyx"), { x: 0, y: 0 });
+  });
+});
+
+describe("點擊判斷", () => {
+  test("點到最上層零件的不透明處，就拿起那個零件", () => {
+    const scene = newCakeScene();
+
+    assert.equal(scene.hitTest({ x: 100, y: 80 }, masksFor(cake)), "strawberry-fruit");
+  });
+
+  test("最上層零件在該處透明時，點擊會穿過去選到下面的零件", () => {
+    const scene = newCakeScene();
+    const masks = masksFor(cake, ["strawberry-fruit"]);
+
+    assert.equal(scene.hitTest({ x: 100, y: 80 }, masks), "top-back-frosting");
+  });
+
+  test("拿出來放在旁邊的零件，點擊位置跟著零件移動", () => {
+    const scene = newCakeScene();
+    drag(scene, "sponge-lower", { x: 118, y: 156 }, { x: 318, y: 156 });
+    const masks = masksFor(cake);
+
+    assert.equal(scene.hitTest({ x: 318, y: 156 }, masks), "sponge-lower");
+  });
+
+  test("點到完全空白處不會選到任何零件", () => {
+    const scene = newCakeScene();
+
+    assert.equal(scene.hitTest({ x: -80, y: -80 }, masksFor(cake)), null);
+  });
+});
+
+describe("取消、復原與重設", () => {
+  test("拖曳被取消時回到拿起前的位置與順序，不記入復原", () => {
+    const scene = newCakeScene();
+    scene.beginDrag("cream-filling", { x: 121, y: 128 });
+    scene.dragTo(FAR_AWAY);
+
+    scene.cancelDrag();
+
+    assert.deepEqual(offsetOf(scene, "cream-filling"), { x: 0, y: 0 });
+    assert.deepEqual(drawOrder(scene), cake.drawSteps.map((step) => step.id));
+    assert.equal(scene.canUndo(), false);
+    assert.equal(scene.isDragging(), false);
+  });
+
+  test("只點一下沒有移動，不記入復原", () => {
+    const scene = newCakeScene();
+
+    const result = drag(scene, "cream-filling", { x: 121, y: 128 }, { x: 121, y: 128 });
+
+    assert.equal(result.result, "unchanged");
+    assert.equal(scene.canUndo(), false);
+  });
+
+  test("復原一次退回一步", () => {
+    const scene = newCakeScene();
+    drag(scene, "sponge-lower", { x: 118, y: 156 }, { x: 218, y: 156 });
+    drag(scene, "sponge-lower", { x: 218, y: 156 }, { x: 218, y: 256 });
+
+    scene.undo();
+    assert.deepEqual(offsetOf(scene, "sponge-lower"), { x: 100, y: 0 });
+    scene.undo();
+    assert.deepEqual(offsetOf(scene, "sponge-lower"), { x: 0, y: 0 });
+    assert.equal(scene.canUndo(), false);
+  });
+
+  test("重設把所有零件組回去；重設後還能復原", () => {
+    const scene = newCakeScene();
+    drag(scene, "sponge-lower", { x: 118, y: 156 }, { x: 218, y: 156 });
+    drag(scene, "strawberry-fruit", STRAWBERRY, FAR_AWAY);
+
+    scene.reset();
+    assert.equal(scene.isAssembled(), true);
+    assert.deepEqual(drawOrder(scene), cake.drawSteps.map((step) => step.id));
+
+    scene.undo();
+    assert.deepEqual(offsetOf(scene, "sponge-lower"), { x: 100, y: 0 });
+  });
+
+  test("已經組好時重設不會記入復原", () => {
+    const scene = newCakeScene();
+
+    scene.reset();
+
+    assert.equal(scene.canUndo(), false);
+  });
+});
+
+describe("拆開", () => {
+  test("拆開後每個零件移到 game.json 設定的位置，可以復原", () => {
+    const scene = newCakeScene();
+    const exploded = game.foods["strawberry-shortcake"].exploded;
+
+    scene.explode();
+
+    for (const object of cake.objects) assert.deepEqual(offsetOf(scene, object.id), exploded[object.id]);
+    assert.equal(scene.isAssembled(), false);
+    scene.undo();
+    assert.equal(scene.isAssembled(), true);
+  });
+
+  test("拆開後草莓的果肉與綠葉仍在一起", () => {
+    const scene = newCakeScene();
+
+    scene.explode();
+
+    assert.deepEqual(offsetOf(scene, "strawberry-fruit"), offsetOf(scene, "strawberry-calyx"));
+  });
+});
+
+describe("遊戲規則檢查", () => {
+  test("game.json 引用不存在的零件或群組時，一次列出所有問題", () => {
+    const rules = {
+      labels: { ghost: "鬼" },
+      exploded: { nobody: { x: 0, y: 0 } },
+      groups: { "no-such-group": { label: "x" }, "strawberry-topping": { pluckable: ["sponge-lower"] } },
+    };
+
+    assert.throws(
+      () => createScene(cake, rules, game),
+      (error) =>
+        error.details.length === 4 &&
+        ["ghost", "nobody", "no-such-group", "sponge-lower"].every((id) => error.details.some((d) => d.includes(id))),
+    );
+  });
+});

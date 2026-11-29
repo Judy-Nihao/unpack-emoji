@@ -1,0 +1,45 @@
+{
+  "stage": {
+    "width": 448,
+    "height": 448,
+    "foodOrigin": { "x": 96, "y": 96 }
+  },
+  "interaction": {
+    "snapRadius": 28,
+    "hitAlphaThreshold": 32,
+    "ghostAlpha": 0.35,
+    "historyLimit": 50
+  },
+  "foods": {
+    "strawberry-shortcake": {
+      "interactive": true,
+      "hint": "試著拿起草莓",
+      "labels": {
+        "strawberry-fruit": "草莓",
+        "strawberry-calyx": "草莓葉",
+        "top-back-frosting": "奶油外層",
+        "sponge-upper": "上層蛋糕",
+        "cream-filling": "鮮奶油夾層",
+        "sponge-lower": "下層蛋糕"
+      },
+      "groups": {
+        "strawberry-topping": {
+          "label": "整顆草莓",
+          "pluckable": ["strawberry-calyx"]
+        }
+      },
+      "exploded": {
+        "strawberry-fruit": { "x": -60, "y": -100 },
+        "strawberry-calyx": { "x": -60, "y": -100 },
+        "top-back-frosting": { "x": 70, "y": -78 },
+        "sponge-upper": { "x": -10, "y": -15 },
+        "cream-filling": { "x": 0, "y": 30 },
+        "sponge-lower": { "x": 10, "y": 90 }
+      }
+    },
+    "bubble-tea": {
+      "interactive": false,
+      "hint": "珍珠奶茶的拆解還在製作中，先試試蛋糕"
+    }
+  }
+}
