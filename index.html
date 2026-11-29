@@ -2,13 +2,14 @@
 <html lang="zh-Hant">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Unpack Emoji</title>
     <link rel="icon" href="data:," />
     <!-- 載入順序有意義：app.css 先宣告 @layer 順序；shadcn-html 的元件在 components 層；tokens.css 最後覆蓋配色。 -->
     <link rel="stylesheet" href="./styles/app.css" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/codylindley/shadcn-html@v0.7.13-alpha/dist/theme/default-semantic-tokens.css" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/codylindley/shadcn-html@v0.7.13-alpha/dist/components/button/button.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/codylindley/shadcn-html@v0.7.13-alpha/dist/components/card/card.css" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/codylindley/shadcn-html@v0.7.13-alpha/dist/components/sidebar/sidebar.css" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/codylindley/shadcn-html@v0.7.13-alpha/dist/components/toolbar/toolbar.css" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/codylindley/shadcn-html@v0.7.13-alpha/dist/components/separator/separator.css" />
@@ -20,27 +21,34 @@
     <script type="module" src="./src/main.js"></script>
   </head>
   <body>
-    <div class="sidebar-layout">
-      <!-- 左側欄：食物（桌機） -->
-      <aside class="app-sidebar" aria-label="食物">
-        <div class="sidebar-header">
-          <span class="sidebar-logo"><i data-lucide="cake-slice" aria-hidden="true"></i><span class="sidebar-logo-text">Unpack Emoji</span></span>
+    <!-- 玩具桌版面：料理區是主角，工具列貼在它下方，食物與圖層是貼在兩側的面板（1024px 以上），
+         較窄時改成左右滑出的抽屜。 -->
+    <div class="app">
+      <header class="app-header">
+        <span class="brand"><i data-lucide="cake-slice" aria-hidden="true"></i>Unpack Emoji</span>
+        <div class="sheet-triggers">
+          <button type="button" class="btn" data-variant="ghost" data-size="sm" data-sidebar-mobile="food-sheet">
+            <i data-lucide="panel-left" aria-hidden="true"></i>食物
+          </button>
+          <button type="button" class="btn" data-variant="ghost" data-size="sm" data-sidebar-mobile="layer-sheet">
+            <i data-lucide="layers" aria-hidden="true"></i>圖層
+          </button>
         </div>
-        <div class="sidebar-content">
+      </header>
+
+      <div class="table">
+        <aside class="card panel food-panel" aria-label="食物">
           <nav class="sidebar-nav" aria-label="選擇食物">
             <span class="sidebar-section-title">食物</span>
             <div class="sidebar-nav" data-food-picker></div>
           </nav>
-        </div>
-        <div class="sidebar-footer"><p>把食物拆開，再組回去</p></div>
-      </aside>
+        </aside>
 
-      <main class="app-main">
-        <header class="app-topbar">
-          <button type="button" class="btn mobile-only" data-variant="ghost" data-size="sm" data-sidebar-mobile="food-sheet">
-            <i data-lucide="panel-left" aria-hidden="true"></i>食物
-          </button>
+        <main class="stage-column">
           <h1 class="app-title" data-food-title>Unpack Emoji</h1>
+
+          <canvas class="stage" role="img" aria-label="料理區" data-stage-canvas></canvas>
+
           <div class="toolbar" role="toolbar" aria-label="操作" data-toolbar>
             <button type="button" class="btn" data-variant="ghost" data-size="sm" data-action="explode" disabled>
               <i data-lucide="split" aria-hidden="true"></i>拆開
@@ -56,35 +64,23 @@
               <i data-lucide="image-down" aria-hidden="true"></i>存成圖片
             </button>
           </div>
-          <button type="button" class="btn mobile-only" data-variant="ghost" data-size="sm" data-sidebar-mobile="layer-sheet">
-            <i data-lucide="layers" aria-hidden="true"></i>圖層
-          </button>
-        </header>
 
-        <div class="stage-area">
-          <canvas class="stage" role="img" aria-label="料理區" data-stage-canvas></canvas>
-        </div>
+          <!-- 狀態只給螢幕閱讀器朗讀，畫面上不顯示。 -->
+          <p class="sr-only" role="status" aria-live="polite" data-status></p>
 
-        <!-- 狀態只給螢幕閱讀器朗讀，畫面上不顯示。 -->
-        <p class="sr-only" role="status" aria-live="polite" data-status></p>
+          <div class="load-error" role="alert" hidden data-error>
+            <p class="load-error-title" data-error-message></p>
+            <ul class="load-error-details" data-error-details></ul>
+          </div>
+        </main>
 
-        <div class="load-error" role="alert" hidden data-error>
-          <p class="load-error-title" data-error-message></p>
-          <ul class="load-error-details" data-error-details></ul>
-        </div>
-      </main>
-
-      <!-- 右側欄：圖層（桌機） -->
-      <aside class="app-sidebar" data-side="right" aria-label="圖層">
-        <div class="sidebar-header">
-          <span class="sidebar-logo"><i data-lucide="layers" aria-hidden="true"></i><span class="sidebar-logo-text">圖層</span></span>
-        </div>
-        <div class="sidebar-content">
+        <aside class="card panel layer-panel" aria-label="圖層">
+          <span class="sidebar-section-title">圖層</span>
           <ol class="sidebar-nav layer-list" data-layer-list></ol>
-        </div>
-      </aside>
+        </aside>
+      </div>
 
-      <!-- 手機：從左右滑出的抽屜，內容和側欄相同（main.js 同時更新） -->
+      <!-- 1024px 以下：從左右滑出的抽屜，內容和面板相同（main.js 同時更新） -->
       <dialog class="sidebar-mobile" id="food-sheet" aria-label="食物">
         <button type="button" class="sidebar-mobile-close" aria-label="關閉"><i data-lucide="x" aria-hidden="true"></i></button>
         <div class="sidebar-header">

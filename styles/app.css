@@ -1,6 +1,11 @@
-/* 介面樣式：外觀以 shadcn-html 為主（sidebar、toolbar、btn、separator），這裡只補版面、對齊與料理區。
-   配色在 styles/tokens.css。不覆蓋 shadcn 元件的圓角、字級、間距。
-   這個檔案最先載入，第一行宣告 @layer 順序：app 層排最後，所以版面規則會蓋過 shadcn-html 的 components 層。 */
+/* 介面樣式：外觀以 shadcn-html 為主（card、sidebar-link、toolbar、btn、separator、sidebar-mobile），
+   這裡只補版面、對齊與料理區。配色在 styles/tokens.css。不覆蓋 shadcn 元件的圓角、字級、間距。
+   這個檔案最先載入，第一行宣告 @layer 順序：app 層排最後，所以版面規則會蓋過 shadcn-html 的 components 層。
+
+   版面（玩具桌）：料理區是主角，工具列貼在它正下方、同一條中線；食物與圖層是貼在兩側的面板。
+   - 1024px 以上：三者成一組置中，寬螢幕不再被撐開；料理區依視窗高度縮放成正方形
+   - 1024px 以下：拿掉兩側面板，改用左右滑出的抽屜（shadcn 的 sidebar-mobile）
+   - 手機：工具列放到畫面底部的拇指區 */
 
 @layer base, components, app;
 
@@ -45,84 +50,55 @@
     border: 0;
   }
 
-  /* 三欄的頂列同高，標題列的分隔線連成一條。 */
-  .sidebar-header,
-  .app-topbar {
-    min-height: 3.5rem;
+  /* -- 外框：手機一欄、內容貼齊，工具列推到底部 -- */
+  .app {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    min-height: 100dvh;
+    padding: 0.75rem 1rem calc(1rem + env(safe-area-inset-bottom));
   }
 
-  /* shadcn 的 sidebar-link 是為 <a> 設計的；這裡用 <button>，補上重設。 */
-  button.sidebar-link,
-  .layer-select {
-    width: 100%;
-    border: 0;
-    background: transparent;
-    text-align: start;
-    cursor: pointer;
+  .app-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-height: 2.5rem;
   }
 
-  .sidebar-thumb {
-    width: 1.75rem;
-    height: 1.75rem;
-    flex-shrink: 0;
-    object-fit: contain;
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 600;
   }
 
-  /* 瀏覽器對 <dialog> 預設有 max-height，抽屜才會沒延伸到底；shadcn 沒有覆蓋，這裡補上。 */
-  .sidebar-mobile {
-    max-height: none;
-    height: 100dvh;
+  .sheet-triggers {
+    display: flex;
+    gap: 0.25rem;
   }
 
-  /* -- 中間工作區：標題列＋料理區 -- */
-  .app-main {
+  .table {
     display: flex;
     flex: 1;
     flex-direction: column;
-    min-width: 0;
   }
 
-  .app-topbar {
+  .stage-column {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.5rem 1rem;
-    border-bottom: 1px solid var(--border);
+    flex: 1;
+    flex-direction: column;
+    gap: 0.75rem;
+    min-width: 0;
   }
 
   .app-title {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
+    /* 手機：標題＋料理區在頁首與底部工具列之間垂直置中（和工具列的 margin-top: auto 平分空白）。 */
+    margin-top: auto;
     font-size: 0.875rem;
     font-weight: 600;
-    text-align: center;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  /* 手機：工具列換到第二列置中。 */
-  .app-topbar .toolbar {
-    order: 3;
-    max-width: 100%;
-    margin: 0 auto;
-    background: var(--card);
-  }
-
-  /* 窄螢幕（小於 30rem）：前三顆只留文字，讓四顆按鈕在 360px 寬的手機也排得下；「存成圖片」保留圖示。 */
-  .app-topbar .toolbar .btn[data-variant="ghost"] [data-lucide] {
-    display: none;
-  }
-
-  @media (min-width: 30rem) {
-    .app-topbar .toolbar .btn[data-variant="ghost"] [data-lucide] {
-      display: inline-flex;
-    }
-  }
-
-  .stage-area {
-    padding: 1rem;
   }
 
   /* 畫布的實際像素由 main.js 依 CSS 尺寸與裝置像素比例設定。 */
@@ -149,50 +125,164 @@
     cursor: grabbing;
   }
 
-  /* 768px 以上（和 shadcn sidebar 的斷點一致）：三欄，畫面固定一屏高，料理區以正方形填滿中間。 */
-  @media (min-width: 768px) {
-    .sidebar-layout {
-      height: 100dvh;
-    }
+  /* 工具列：和料理區同一條中線。手機推到底部（拇指好按）。 */
+  .stage-column .toolbar {
+    align-self: center;
+    max-width: 100%;
+    margin-top: auto;
+    background: var(--card);
+  }
 
-    .mobile-only {
-      display: none;
-    }
+  /* 窄螢幕（小於 30rem）：前三顆只留文字，讓四顆按鈕在 360px 寬的手機也排得下；「存成圖片」保留圖示。 */
+  .stage-column .toolbar .btn[data-variant="ghost"] [data-lucide] {
+    display: none;
+  }
 
-    .app-main {
-      height: 100dvh;
-    }
-
-    .app-title {
-      text-align: start;
-    }
-
-    .app-topbar {
-      flex-wrap: nowrap;
-      padding: 0 1rem;
-    }
-
-    .app-topbar .toolbar {
-      order: 0;
-      margin: 0;
-    }
-
-    .stage-area {
-      display: grid;
-      flex: 1;
-      min-height: 0;
-      place-items: center;
-      padding: 1.5rem;
-      container-type: size;
-    }
-
-    .stage {
-      /* 取容器寬、高較小的一邊，維持正方形且不超出。 */
-      width: min(100cqw, 100cqh);
+  @media (min-width: 30rem) {
+    .stage-column .toolbar .btn[data-variant="ghost"] [data-lucide] {
+      display: inline-flex;
     }
   }
 
-  /* -- 圖層清單：每一列用 sidebar-link 的外觀，右側是上移、下移 -- */
+  /* 兩側面板：1024px 以下不顯示（改用抽屜）。 */
+  .panel {
+    display: none;
+  }
+
+  /* 抽屜：shadcn 預設 768px 以上隱藏，這裡改成 1024px 以上才隱藏，平板也能用。
+     瀏覽器對 <dialog> 預設有 max-height，抽屜才會沒延伸到底；一併補上。 */
+  .sidebar-mobile {
+    max-height: none;
+    height: 100dvh;
+  }
+
+  @media (max-width: 1023.98px) {
+    .sidebar-mobile[open] {
+      display: flex;
+    }
+  }
+
+  /* -- 平板（48rem 以上）：料理區置中，依視窗高度縮放，工具列緊貼在下方 -- */
+  @media (min-width: 48rem) {
+    .app {
+      padding: 1rem 1.5rem 1.5rem;
+    }
+
+    .stage-column {
+      align-items: center;
+      justify-content: center;
+    }
+
+    .stage-column .app-title,
+    .stage {
+      /* 扣掉頁首、標題、工具列與上下留白（約 14rem），料理區整塊留在視窗內。 */
+      width: min(100%, calc(100dvh - 14rem));
+    }
+
+    .stage-column .app-title,
+    .stage-column .toolbar {
+      margin-top: 0;
+    }
+  }
+
+  /* -- 桌機（64rem 以上）：食物｜料理區｜圖層 成一組，水平與垂直都置中 --
+     頁首也放進同一個 grid，品牌對齊食物面板的左緣；用 grid 區塊讓兩側面板和料理區頂端切齊（標題字級改變也不會錯開）。 */
+  @media (min-width: 64rem) {
+    .app {
+      display: grid;
+      grid-template-columns: 13rem auto 15rem;
+      grid-template-areas:
+        "header header header"
+        ". title ."
+        "foods stage layers"
+        ". toolbar ."
+        ". error .";
+      align-content: center;
+      justify-content: center;
+      column-gap: 1.5rem;
+      row-gap: 0.75rem;
+    }
+
+    .app-header {
+      grid-area: header;
+    }
+
+    .sheet-triggers {
+      display: none;
+    }
+
+    .table,
+    .stage-column {
+      display: contents;
+    }
+
+    .app-title {
+      grid-area: title;
+      align-self: end;
+    }
+
+    .stage {
+      grid-area: stage;
+    }
+
+    .stage-column .toolbar {
+      grid-area: toolbar;
+      justify-self: center;
+    }
+
+    .load-error {
+      grid-area: error;
+    }
+
+    /* 面板只包住自己的內容，貼在料理區旁邊，不撐成滿高的側欄。 */
+    .food-panel {
+      grid-area: foods;
+      align-self: start;
+    }
+
+    .layer-panel {
+      grid-area: layers;
+      align-self: start;
+    }
+
+    .stage-column .app-title,
+    .stage {
+      /* 寬度取三者較小：上限 52rem、視窗高度扣掉上下（14rem）、視窗寬度扣掉兩側面板與間距（34rem）。 */
+      width: min(52rem, calc(100dvh - 14rem), calc(100vw - 34rem));
+    }
+
+    .panel {
+      display: flex;
+      flex-direction: column;
+      gap: 0.125rem;
+      max-height: calc(100dvh - 9rem);
+      padding: 0.5rem;
+      overflow-y: auto;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .panel .sidebar-section-title {
+      padding-top: 0.375rem;
+    }
+  }
+
+  /* -- 食物清單與圖層：shadcn 的 sidebar-link 是為 <a> 設計的；這裡用 <button>，補上重設 -- */
+  button.sidebar-link,
+  .layer-select {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    text-align: start;
+    cursor: pointer;
+  }
+
+  .sidebar-thumb {
+    width: 1.75rem;
+    height: 1.75rem;
+    flex-shrink: 0;
+    object-fit: contain;
+  }
+
   .layer-list {
     padding: 0;
     list-style: none;
@@ -238,7 +328,7 @@
 
   /* -- 載入錯誤 -- */
   .load-error {
-    margin: 0 1rem 1rem;
+    width: 100%;
     padding: 1rem 1.25rem;
     border: 1px solid var(--destructive);
     border-radius: var(--radius-lg);
