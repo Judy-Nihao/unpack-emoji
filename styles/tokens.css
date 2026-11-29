@@ -1,14 +1,15 @@
-/* 配色與字型：覆蓋 shadcn-html 的 default-semantic-tokens.css（2026-11-29 使用者同意採用它的變數）。
-   在 index.html 中排在 shadcn-html 之後載入，同名變數才會蓋過去。變數名稱沿用 shadcn 慣例，不另外新增。 */
+/* 配色：覆蓋 shadcn-html 的 default-semantic-tokens.css，只改顏色（使用者要求：設計以 shadcn-html 為主，只換配色）。
+   圓角、字型、間距、陰影維持 shadcn-html 的預設。
+   在 index.html 中排在 shadcn-html 之後載入，同名變數才會蓋過去。 */
 
 :root {
   color-scheme: light;
 
-  /* 頁面：奶油色底、深咖啡字 */
+  /* 中間工作區：奶油色底、深咖啡字 */
   --background: #fbf5ec;
   --foreground: #3d2f28;
 
-  /* 卡片與彈出層：白底 */
+  /* 料理區與彈出層：白底 */
   --card: #ffffff;
   --card-foreground: #3d2f28;
   --popover: #ffffff;
@@ -18,11 +19,11 @@
   --primary: #c4456a;
   --primary-foreground: #ffffff;
 
-  /* 次要、選取中的底色：淡粉 */
+  /* 次要、hover 底色：淡粉 */
   --secondary: #fde8ee;
   --secondary-foreground: #8a2f4a;
-  --accent: #fdeef2;
-  --accent-foreground: #3d2f28;
+  --accent: #fde8ee;
+  --accent-foreground: #8a2f4a;
 
   /* 輔助文字與分隔 */
   --muted: #f6eee4;
@@ -34,17 +35,13 @@
   --destructive: #c0392b;
   --destructive-foreground: #ffffff;
 
+  /* 側欄：比工作區更淺的暖白；選取中為淡粉 */
   --sidebar: #fffaf4;
   --sidebar-foreground: #3d2f28;
   --sidebar-primary: #c4456a;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #fdeef2;
-  --sidebar-accent-foreground: #3d2f28;
+  --sidebar-accent: #fde8ee;
+  --sidebar-accent-foreground: #8a2f4a;
   --sidebar-border: #eddfd2;
   --sidebar-ring: #e8838f;
-
-  /* 圓一點，比較可愛 */
-  --radius: 0.875rem;
-
-  --font-sans: system-ui, -apple-system, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
 }

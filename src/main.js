@@ -13,14 +13,15 @@ const CATALOG_URL = new URL("../assets/emoji-source/catalog.json", import.meta.u
 const GAME_URL = new URL("../data/game.json", import.meta.url).href;
 
 const elements = {
-  picker: document.querySelector("[data-food-picker]"),
+  // 桌機側欄與手機抽屜各有一份食物清單、圖層清單，內容同步。
+  pickers: [...document.querySelectorAll("[data-food-picker]")],
+  foodTitle: document.querySelector("[data-food-title]"),
   canvas: document.querySelector("[data-stage-canvas]"),
   status: document.querySelector("[data-status]"),
   error: document.querySelector("[data-error]"),
   errorMessage: document.querySelector("[data-error-message]"),
   errorDetails: document.querySelector("[data-error-details]"),
-  layerList: document.querySelector("[data-layer-list]"),
-  layerNote: document.querySelector("[data-layer-note]"),
+  layerLists: [...document.querySelectorAll("[data-layer-list]")],
   actions: {
     explode: document.querySelector('[data-action="explode"]'),
     undo: document.querySelector('[data-action="undo"]'),
@@ -102,58 +103,58 @@ const iconButton = ({ icon, label, onClick, disabled, dataset = {} }) => {
   return button;
 };
 
-// 圖層面板：由上到下列出零件，可以選取、上移、下移。重繪後把焦點放回原本的按鈕。
-const renderLayers = ({ focus } = {}) => {
-  const interactive = isInteractive();
-  elements.layerNote.hidden = !state.scene || interactive;
-  if (!interactive) {
-    elements.layerList.replaceChildren();
-    return;
-  }
-  const assetUrl = new Map(state.food.definition.assets.map((asset) => [asset.id, asset.url]));
-  elements.layerList.replaceChildren(
-    ...state.scene.getLayers().map((layer) => {
-      const row = document.createElement("li");
-      row.className = "layer-row";
-      row.dataset.layerId = layer.id;
-      row.dataset.selected = String(layer.id === state.selectedId);
+// 圖層清單的一列：外觀用 shadcn 的 sidebar-link，左邊縮圖＋名稱（點了選取），右邊上移、下移。
+const layerRow = (layer, assetUrl) => {
+  const row = document.createElement("li");
+  row.className = "sidebar-link layer-row";
+  row.dataset.layerId = layer.id;
+  row.dataset.active = String(layer.id === state.selectedId);
 
-      const select = Object.assign(document.createElement("button"), { type: "button", className: "layer-select" });
-      select.setAttribute("aria-pressed", String(layer.id === state.selectedId));
-      const thumb = document.createElement("span");
-      thumb.className = "layer-thumb";
-      thumb.append(Object.assign(document.createElement("img"), { src: assetUrl.get(layer.assetId), alt: "" }));
-      const name = Object.assign(document.createElement("span"), { className: "layer-name", textContent: layer.label });
-      select.append(thumb, name);
-      select.addEventListener("click", () => selectLayer(layer.id));
+  const select = Object.assign(document.createElement("button"), { type: "button", className: "layer-select" });
+  select.setAttribute("aria-pressed", String(layer.id === state.selectedId));
+  const thumb = Object.assign(document.createElement("img"), { className: "sidebar-thumb", src: assetUrl.get(layer.assetId), alt: "" });
+  const name = Object.assign(document.createElement("span"), { className: "layer-name", textContent: layer.label });
+  select.append(thumb, name);
+  select.addEventListener("click", () => selectLayer(layer.id));
 
-      const actions = document.createElement("div");
-      actions.className = "layer-actions";
-      actions.append(
-        iconButton({
-          icon: "chevron-up",
-          label: `${layer.label}上移一層`,
-          disabled: !layer.canMoveUp,
-          dataset: { move: "up" },
-          onClick: () => moveLayer(layer.id, "up"),
-        }),
-        iconButton({
-          icon: "chevron-down",
-          label: `${layer.label}下移一層`,
-          disabled: !layer.canMoveDown,
-          dataset: { move: "down" },
-          onClick: () => moveLayer(layer.id, "down"),
-        }),
-      );
-      row.append(select, actions);
-      return row;
+  const actions = document.createElement("div");
+  actions.className = "layer-actions";
+  actions.append(
+    iconButton({
+      icon: "chevron-up",
+      label: `${layer.label}上移一層`,
+      disabled: !layer.canMoveUp,
+      dataset: { move: "up" },
+      onClick: () => moveLayer(layer.id, "up"),
+    }),
+    iconButton({
+      icon: "chevron-down",
+      label: `${layer.label}下移一層`,
+      disabled: !layer.canMoveDown,
+      dataset: { move: "down" },
+      onClick: () => moveLayer(layer.id, "down"),
     }),
   );
+  row.append(select, actions);
+  return row;
+};
+
+// 圖層清單：由上到下列出零件。重繪後把焦點放回同一份清單裡原本的按鈕。
+const renderLayers = ({ focus } = {}) => {
+  const activeList = elements.layerLists.findIndex((list) => list.contains(document.activeElement));
+  const interactive = isInteractive();
+  const assetUrl = new Map((state.food?.definition.assets ?? []).map((asset) => [asset.id, asset.url]));
+  for (const list of elements.layerLists) {
+    if (!state.scene) list.replaceChildren();
+    else if (!interactive) list.replaceChildren(Object.assign(document.createElement("li"), { className: "layer-note", textContent: "這份食物的拆解還在製作中" }));
+    else list.replaceChildren(...state.scene.getLayers().map((layer) => layerRow(layer, assetUrl)));
+  }
   refreshIcons();
-  if (focus) {
-    const row = elements.layerList.querySelector(`[data-layer-id="${focus.id}"]`);
-    const preferred = row?.querySelector(`[data-move="${focus.move}"]`);
-    const target = preferred && !preferred.disabled ? preferred : row?.querySelector("[data-move]:not(:disabled)") ?? row?.querySelector(".layer-select");
+  if (focus && activeList >= 0) {
+    const row = elements.layerLists[activeList].querySelector(`[data-layer-id="${focus.id}"]`);
+    const preferred = focus.move ? row?.querySelector(`[data-move="${focus.move}"]`) : null;
+    const target =
+      preferred && !preferred.disabled ? preferred : (row?.querySelector(focus.move ? "[data-move]:not(:disabled)" : ".layer-select") ?? row?.querySelector(".layer-select"));
     target?.focus();
   }
 };
@@ -161,8 +162,7 @@ const renderLayers = ({ focus } = {}) => {
 const selectLayer = (objectId) => {
   state.selectedId = objectId;
   announce(`選取了${state.scene.labelOf(objectId)}`);
-  renderLayers({ focus: null });
-  elements.layerList.querySelector(`[data-layer-id="${objectId}"] .layer-select`)?.focus();
+  renderLayers({ focus: { id: objectId } });
 };
 
 const moveLayer = (objectId, direction) => {
@@ -217,8 +217,10 @@ const clearError = () => {
 };
 
 const setPressed = (foodId) => {
-  for (const button of elements.picker.querySelectorAll("button")) {
-    button.setAttribute("aria-pressed", String(button.dataset.foodId === foodId));
+  for (const button of elements.pickers.flatMap((picker) => [...picker.querySelectorAll("button")])) {
+    const current = button.dataset.foodId === foodId;
+    if (current) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
   }
 };
 
@@ -318,6 +320,7 @@ const selectFood = async (entry) => {
     const rules = state.game.foods[entry.id] ?? { interactive: false };
     state.entry = entry;
     state.food = food;
+    elements.foodTitle.textContent = entry.name;
     state.rules = rules;
     state.scene = createScene(food.definition, rules, state.game);
     state.selectedId = null;
@@ -343,28 +346,28 @@ const selectFood = async (entry) => {
   }
 };
 
+// 食物清單：shadcn 的 sidebar-link，目前的食物以 aria-current 標示。選了之後關掉手機抽屜。
 const buildPicker = (catalog) => {
-  elements.picker.replaceChildren(
-    ...catalog.map((entry) => {
-      const item = document.createElement("li");
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "food-option";
-      button.dataset.foodId = entry.id;
-      button.setAttribute("aria-pressed", "false");
-      const thumbnail = Object.assign(document.createElement("img"), {
-        src: new URL("master.png", entry.manifestUrl).href,
-        alt: "",
-        width: 64,
-        height: 64,
-      });
-      const label = Object.assign(document.createElement("span"), { textContent: entry.name });
-      button.append(thumbnail, label);
-      button.addEventListener("click", () => selectFood(entry));
-      item.append(button);
-      return item;
-    }),
-  );
+  for (const picker of elements.pickers) {
+    picker.replaceChildren(
+      ...catalog.map((entry) => {
+        const button = Object.assign(document.createElement("button"), { type: "button", className: "sidebar-link" });
+        button.dataset.foodId = entry.id;
+        const thumbnail = Object.assign(document.createElement("img"), {
+          className: "sidebar-thumb",
+          src: new URL("master.png", entry.manifestUrl).href,
+          alt: "",
+        });
+        const label = Object.assign(document.createElement("span"), { textContent: entry.name });
+        button.append(thumbnail, label);
+        button.addEventListener("click", () => {
+          button.closest("dialog")?.close();
+          selectFood(entry);
+        });
+        return button;
+      }),
+    );
+  }
 };
 
 const start = async () => {

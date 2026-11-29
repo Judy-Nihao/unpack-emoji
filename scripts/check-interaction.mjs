@@ -136,7 +136,7 @@ const main = async () => {
     await evaluate(`document.querySelector('[aria-label=${JSON.stringify(label)}]').click()`);
     await waitFrame();
   };
-  const layerNames = () => evaluate(`[...document.querySelectorAll("[data-layer-list] .layer-name")].map((n) => n.textContent)`);
+  const layerNames = () => evaluate(`[...document.querySelector("[data-layer-list]").querySelectorAll(".layer-name")].map((n) => n.textContent)`);
   const downloadDir = path.join(outDir, "downloads");
   const waitForDownload = async () => {
     for (let i = 0; i < 50; i += 1) {

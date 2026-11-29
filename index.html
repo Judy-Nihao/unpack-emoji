@@ -9,43 +9,59 @@
     <link rel="stylesheet" href="./styles/app.css" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/codylindley/shadcn-html@v0.7.13-alpha/dist/theme/default-semantic-tokens.css" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/codylindley/shadcn-html@v0.7.13-alpha/dist/components/button/button.css" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/codylindley/shadcn-html@v0.7.13-alpha/dist/components/card/card.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/codylindley/shadcn-html@v0.7.13-alpha/dist/components/sidebar/sidebar.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/codylindley/shadcn-html@v0.7.13-alpha/dist/components/toolbar/toolbar.css" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/codylindley/shadcn-html@v0.7.13-alpha/dist/components/separator/separator.css" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/codylindley/shadcn-html@v0.7.13-alpha/dist/components/scroll-area/scroll-area.css" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/codylindley/shadcn-html@v0.7.13-alpha/dist/components/icon/icon.css" />
     <link rel="stylesheet" href="./styles/tokens.css" />
     <script src="https://unpkg.com/lucide@1.8.0/dist/umd/lucide.min.js" defer></script>
+    <script type="module" src="https://cdn.jsdelivr.net/gh/codylindley/shadcn-html@v0.7.13-alpha/dist/components/sidebar/sidebar.js"></script>
+    <script type="module" src="https://cdn.jsdelivr.net/gh/codylindley/shadcn-html@v0.7.13-alpha/dist/components/toolbar/toolbar.js"></script>
     <script type="module" src="./src/main.js"></script>
   </head>
   <body>
-    <div class="app">
-      <header class="app-header">
-        <h1 class="app-title">Unpack Emoji</h1>
-        <p class="app-subtitle">把食物拆開，再組回去</p>
-      </header>
-
-      <aside class="card panel food-panel" aria-labelledby="food-heading">
-        <h2 class="panel-title" id="food-heading">食物</h2>
-        <ul class="food-list" data-food-picker></ul>
+    <div class="sidebar-layout">
+      <!-- 左側欄：食物（桌機） -->
+      <aside class="app-sidebar" aria-label="食物">
+        <div class="sidebar-header">
+          <span class="sidebar-logo"><i data-lucide="cake-slice" aria-hidden="true"></i><span class="sidebar-logo-text">Unpack Emoji</span></span>
+        </div>
+        <div class="sidebar-content">
+          <nav class="sidebar-nav" aria-label="選擇食物">
+            <span class="sidebar-section-title">食物</span>
+            <div class="sidebar-nav" data-food-picker></div>
+          </nav>
+        </div>
+        <div class="sidebar-footer"><p>把食物拆開，再組回去</p></div>
       </aside>
 
-      <main class="workspace">
-        <div class="toolbar" role="toolbar" aria-label="操作">
-          <button type="button" class="btn" data-variant="outline" data-action="explode" disabled>
-            <i data-lucide="split" aria-hidden="true"></i>拆開
+      <main class="app-main">
+        <header class="app-topbar">
+          <button type="button" class="btn mobile-only" data-variant="ghost" data-size="sm" data-sidebar-mobile="food-sheet">
+            <i data-lucide="panel-left" aria-hidden="true"></i>食物
           </button>
-          <button type="button" class="btn" data-variant="outline" data-action="undo" disabled>
-            <i data-lucide="undo-2" aria-hidden="true"></i>復原
+          <h1 class="app-title" data-food-title>Unpack Emoji</h1>
+          <div class="toolbar" role="toolbar" aria-label="操作" data-toolbar>
+            <button type="button" class="btn" data-variant="ghost" data-size="sm" data-action="explode" disabled>
+              <i data-lucide="split" aria-hidden="true"></i>拆開
+            </button>
+            <button type="button" class="btn" data-variant="ghost" data-size="sm" data-action="undo" disabled>
+              <i data-lucide="undo-2" aria-hidden="true"></i>復原
+            </button>
+            <button type="button" class="btn" data-variant="ghost" data-size="sm" data-action="reset" disabled>
+              <i data-lucide="rotate-ccw" aria-hidden="true"></i>重設
+            </button>
+            <div class="separator" data-orientation="vertical" role="separator"></div>
+            <button type="button" class="btn" data-variant="default" data-size="sm" data-action="export" disabled>
+              <i data-lucide="image-down" aria-hidden="true"></i>存成圖片
+            </button>
+          </div>
+          <button type="button" class="btn mobile-only" data-variant="ghost" data-size="sm" data-sidebar-mobile="layer-sheet">
+            <i data-lucide="layers" aria-hidden="true"></i>圖層
           </button>
-          <button type="button" class="btn" data-variant="outline" data-action="reset" disabled>
-            <i data-lucide="rotate-ccw" aria-hidden="true"></i>重設
-          </button>
-          <button type="button" class="btn" data-variant="default" data-action="export" disabled>
-            <i data-lucide="image-down" aria-hidden="true"></i>存成圖片
-          </button>
-        </div>
+        </header>
 
-        <div class="stage-frame">
+        <div class="stage-area">
           <canvas class="stage" role="img" aria-label="料理區" data-stage-canvas></canvas>
         </div>
 
@@ -58,11 +74,35 @@
         </div>
       </main>
 
-      <aside class="card panel layer-panel" aria-labelledby="layer-heading">
-        <h2 class="panel-title" id="layer-heading">圖層</h2>
-        <ol class="layer-list scroll-area" data-layer-list></ol>
-        <p class="panel-note" hidden data-layer-note>這份食物的拆解還在製作中</p>
+      <!-- 右側欄：圖層（桌機） -->
+      <aside class="app-sidebar" data-side="right" aria-label="圖層">
+        <div class="sidebar-header">
+          <span class="sidebar-logo"><i data-lucide="layers" aria-hidden="true"></i><span class="sidebar-logo-text">圖層</span></span>
+        </div>
+        <div class="sidebar-content">
+          <ol class="sidebar-nav layer-list" data-layer-list></ol>
+        </div>
       </aside>
+
+      <!-- 手機：從左右滑出的抽屜，內容和側欄相同（main.js 同時更新） -->
+      <dialog class="sidebar-mobile" id="food-sheet" aria-label="食物">
+        <button type="button" class="sidebar-mobile-close" aria-label="關閉"><i data-lucide="x" aria-hidden="true"></i></button>
+        <div class="sidebar-header">
+          <span class="sidebar-logo"><i data-lucide="cake-slice" aria-hidden="true"></i><span class="sidebar-logo-text">食物</span></span>
+        </div>
+        <div class="sidebar-content">
+          <div class="sidebar-nav" data-food-picker></div>
+        </div>
+      </dialog>
+      <dialog class="sidebar-mobile" id="layer-sheet" data-side="right" aria-label="圖層">
+        <button type="button" class="sidebar-mobile-close" aria-label="關閉"><i data-lucide="x" aria-hidden="true"></i></button>
+        <div class="sidebar-header">
+          <span class="sidebar-logo"><i data-lucide="layers" aria-hidden="true"></i><span class="sidebar-logo-text">圖層</span></span>
+        </div>
+        <div class="sidebar-content">
+          <ol class="sidebar-nav layer-list" data-layer-list></ol>
+        </div>
+      </dialog>
     </div>
   </body>
 </html>
