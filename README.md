@@ -30,6 +30,14 @@ npm run import -- "<素材包資料夾，或包含多個素材包的資料夾>"
 
 腳本會找出含有 `manifest.json` 的資料夾，檢查圖片和配置，只把 `manifest.json`、`master.png` 與 manifest 用到的 PNG 複製到 `assets/emoji-source/<id>/`，並更新 `assets/emoji-source/catalog.json`。內容沒有改變的素材包會跳過。
 
+## 檢查畫面
+
+```sh
+npm run check:render -- "<素材包 output 資料夾>"
+```
+
+用本機 Google Chrome（無畫面模式）在手機與桌機尺寸打開頁面並截圖，再把每份食物的畫面和素材包的 `validation/reassembled.png` 比對。
+
 ## 部署
 
 部署到 Vercel，當成靜態網站，不需要設定建置指令。

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Unpack Emoji</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./styles/app.css" />
+    <script type="module" src="./src/main.js"></script>
+  </head>
+  <body>
+    <main class="app">
+      <header class="app-header">
+        <h1 class="app-title">Unpack Emoji</h1>
+        <p class="app-subtitle">把食物拆開，再組回去</p>
+      </header>
+
+      <nav class="food-picker" aria-label="選擇食物" data-food-picker></nav>
+
+      <section class="kitchen" aria-label="料理區">
+        <canvas class="stage" role="img" aria-label="料理區" data-stage-canvas></canvas>
+      </section>
+
+      <p class="status" role="status" aria-live="polite" data-status></p>
+
+      <div class="load-error" role="alert" hidden data-error>
+        <p class="load-error-title" data-error-message></p>
+        <ul class="load-error-details" data-error-details></ul>
+      </div>
+    </main>
+  </body>
+</html>
