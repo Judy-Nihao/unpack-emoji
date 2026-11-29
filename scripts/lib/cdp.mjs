@@ -18,7 +18,7 @@ export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 // 啟動伺服器與 Chrome，連上第一個分頁。problems 收集 console 錯誤、例外與失敗的請求。
 export const launchBrowser = async ({ profileDir, port = 5199, cdpPort = 9333 }) => {
   const server = spawn("node", [path.join(projectDir, "scripts/dev-server.mjs")], {
-    env: { ...process.env, PORT: String(port) },
+    env: { ...process.env, PORT: String(port), LIVERELOAD: "0" },
     stdio: "ignore",
   });
   const chrome = spawn(
