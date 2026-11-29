@@ -105,8 +105,20 @@
   /* 手機：工具列換到第二列置中。 */
   .app-topbar .toolbar {
     order: 3;
+    max-width: 100%;
     margin: 0 auto;
     background: var(--card);
+  }
+
+  /* 窄螢幕（小於 30rem）：前三顆只留文字，讓四顆按鈕在 360px 寬的手機也排得下；「存成圖片」保留圖示。 */
+  .app-topbar .toolbar .btn[data-variant="ghost"] [data-lucide] {
+    display: none;
+  }
+
+  @media (min-width: 30rem) {
+    .app-topbar .toolbar .btn[data-variant="ghost"] [data-lucide] {
+      display: inline-flex;
+    }
   }
 
   .stage-area {

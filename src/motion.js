@@ -3,7 +3,7 @@
 // - 拿起：以零件中心放大一下下並彈一次，陰影浮起
 //   （不用抓取點當中心：放開縮回時零件會往抓取點收，小幅移動看起來像被吸回原位）
 // - 放下：放大回彈，柔軟材質壓扁再彈回，陰影落下
-// - 重設、拆開、復原：零件以柔和的彈簧飛到新位置
+// - 組回原樣、拆開、復原：零件以柔和的彈簧飛到新位置
 // 不碰 DOM，時間由呼叫端傳入，可以直接用 node --test 測。
 
 import { LAYOUT_SPRING, materialParams } from "./materials.js";
@@ -27,7 +27,7 @@ const integrate = (dt, update) => {
 
 export const createMotion = ({ objectIds, getOffset, materialOf, reducedMotion = false }) => {
   let reduced = reducedMotion;
-  // 每個物件畫面上的位置。held 為 true 時直接等於實際位置；否則用柔和的彈簧追（重設、拆開、復原）。
+  // 每個物件畫面上的位置。held 為 true 時直接等於實際位置；否則用柔和的彈簧追（組回原樣、拆開、復原）。
   const positions = new Map(
     objectIds.map((id) => {
       const offset = getOffset(id);
@@ -79,7 +79,7 @@ export const createMotion = ({ objectIds, getOffset, materialOf, reducedMotion =
     held = null;
   };
 
-  // 重設、拆開、復原：所有物件用柔和的彈簧飛到新位置。
+  // 組回原樣、拆開、復原：所有物件用柔和的彈簧飛到新位置。
   const layoutChanged = () => {
     for (const position of positions.values()) position.held = false;
   };

@@ -41,7 +41,7 @@ export const MATERIALS = {
   },
 };
 
-// 「重設」「拆開」「復原」時零件移過去的彈簧：柔和，看得出飛過去。
+// 「組回原樣」「拆開」「復原」時零件移過去的彈簧：柔和，看得出飛過去。
 export const LAYOUT_SPRING = { stiffness: 260, damping: 28 };
 
 export const materialParams = (name) => MATERIALS[name] ?? MATERIALS.default;
