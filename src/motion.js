@@ -1,6 +1,7 @@
 // 手感動畫：只改變畫面呈現，不改零件的實際位置（實際位置在 scene.js）。
 // - 按住時：零件完全貼著指標，不落後、不傾斜、不變形（使用者決定，見 docs/PRODUCT_LOG.md）
-// - 拿起：以抓取點為中心放大一下下並彈一次，陰影浮起
+// - 拿起：以零件中心放大一下下並彈一次，陰影浮起
+//   （不用抓取點當中心：放開縮回時零件會往抓取點收，小幅移動看起來像被吸回原位）
 // - 放下：放大回彈，柔軟材質壓扁再彈回，陰影落下
 // - 重設、拆開、復原：零件以柔和的彈簧飛到新位置
 // 不碰 DOM，時間由呼叫端傳入，可以直接用 node --test 測。
@@ -43,7 +44,8 @@ export const createMotion = ({ objectIds, getOffset, materialOf, reducedMotion =
     position.y = spring(target.y);
   };
 
-  const pickUp = (ids, primaryId, point) => {
+  // center：零件看得到的範圍的中心（scene.centerOf）；沒給時退回用抓取點。
+  const pickUp = (ids, primaryId, point, center = point) => {
     // 同一個物件上一個手勢還沒停穩時，接著用它的狀態，避免畫面跳一下。
     const previous = gestures.find((gesture) => gesture.ids.some((id) => ids.includes(id)));
     gestures = gestures.filter((gesture) => gesture !== previous);
@@ -57,8 +59,8 @@ export const createMotion = ({ objectIds, getOffset, materialOf, reducedMotion =
     const gesture = {
       ids,
       material: materialParams(materialOf(primaryId)),
-      // 抓取點相對於零件的位置，放大以它為中心，手指下的那一點不會跑掉。
-      pivot: { x: point.x - primaryOffset.x, y: point.y - primaryOffset.y },
+      // 變形中心相對於零件的位置：放大、回彈、壓扁都以零件中心為準，放下時中心不動。
+      pivot: { x: center.x - primaryOffset.x, y: center.y - primaryOffset.y },
       scale: previous?.scale ?? spring(1),
       squash: previous?.squash ?? spring(0),
       lift: previous?.lift ?? spring(0),

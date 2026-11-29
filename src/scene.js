@@ -120,6 +120,31 @@ export const createScene = (definition, rules, { stage, interaction }) => {
       });
   };
 
+  // 一組零件看得到的範圍的中心（食物座標，實際位置）。手感的放大與回彈以它為中心，放下時零件不會往抓取點縮回。
+  const centerOf = (ids) => {
+    const assets = new Map(definition.assets.map((asset) => [asset.id, asset]));
+    const box = definition.drawSteps
+      .filter((step) => ids.includes(step.objectId))
+      .reduce(
+        (acc, step) => {
+          const rect = layerRect(step, assetSize);
+          const visible = assets.get(step.assetId)?.bounds ?? { left: 0, top: 0, width: assetSize, height: assetSize };
+          const k = rect.size / assetSize;
+          const offset = offsets.get(step.objectId);
+          const left = offset.x + rect.left + visible.left * k;
+          const top = offset.y + rect.top + visible.top * k;
+          return {
+            left: Math.min(acc.left, left),
+            top: Math.min(acc.top, top),
+            right: Math.max(acc.right, left + visible.width * k),
+            bottom: Math.max(acc.bottom, top + visible.height * k),
+          };
+        },
+        { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity },
+      );
+    return { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 };
+  };
+
   // 從最上層往下找第一個在該點不透明的零件。point 是食物座標。
   const hitTest = (point, masks) => {
     const items = getRenderItems();
@@ -209,6 +234,7 @@ export const createScene = (definition, rules, { stage, interaction }) => {
     cancelDrag,
     getRenderItems,
     getLayers,
+    centerOf,
     moveLayer,
     labelOf,
     getOffset: (id) => offsets.get(id),

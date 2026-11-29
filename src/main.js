@@ -238,7 +238,7 @@ const input = attachPointerInput(elements.canvas, {
   isEnabled: isInteractive,
   onDragStart: (objectId, point) => {
     const { ids, label } = state.scene.beginDrag(objectId, point);
-    state.motion.pickUp(ids, objectId, point);
+    state.motion.pickUp(ids, objectId, point, state.scene.centerOf(ids));
     state.selectedId = objectId;
     renderLayers();
     announce(`拿起了${label}`);

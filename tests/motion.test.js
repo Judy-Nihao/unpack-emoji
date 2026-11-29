@@ -121,6 +121,68 @@ describe("放下", () => {
   });
 });
 
+describe("小幅移動後放下（使用者回報：看起來會被吸回去）", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const { buildFoodDefinition } = await import("../src/loader.js");
+  const { createScene } = await import("../src/scene.js");
+  const { layerRect } = await import("../src/geometry.js");
+  const root = new URL("../", import.meta.url);
+  const readJson = async (relative) => JSON.parse(await readFile(new URL(relative, root), "utf8"));
+  const game = await readJson("data/game.json");
+  const cake = buildFoodDefinition(await readJson("assets/emoji-source/strawberry-shortcake/manifest.json"), {
+    id: "strawberry-shortcake",
+    name: "草莓鮮奶油蛋糕",
+    manifestUrl: "http://localhost/assets/emoji-source/strawberry-shortcake/manifest.json",
+  });
+  const rules = game.foods["strawberry-shortcake"];
+
+  // 下層蛋糕畫面上看得到的左右邊緣（套用位移與手勢變形）。
+  const visibleEdges = (motion, scene) => {
+    const step = cake.drawSteps.find((s) => s.id === "sponge-lower");
+    const asset = cake.assets.find((a) => a.id === "sponge-lower");
+    const rect = layerRect(step, 256);
+    const k = rect.size / 256;
+    const left = rect.left + asset.bounds.left * k;
+    const right = left + asset.bounds.width * k;
+    const { offset, transform } = motion.visualFor("sponge-lower");
+    if (!transform) return { left: left + offset.x, right: right + offset.x };
+    const sx = transform.scale * transform.across;
+    const map = (x) => offset.x + transform.pivot.x + (x - transform.pivot.x) * sx;
+    return { left: map(left), right: map(right) };
+  };
+
+  test("按住零件邊緣移動 6px 後放下，回彈時零件中心不動，不會往抓取點縮回", () => {
+    const scene = createScene(cake, rules, game);
+    const motion = createMotion({
+      objectIds: cake.objects.map((o) => o.id),
+      getOffset: scene.getOffset,
+      materialOf: (id) => rules.materials[id],
+    });
+    // 抓在下層蛋糕的左緣附近（不是中心）。
+    const grab = { x: 40, y: 170 };
+    const { ids } = scene.beginDrag("sponge-lower", grab);
+    motion.pickUp(ids, "sponge-lower", grab, scene.centerOf(ids));
+    for (let i = 0; i < 20; i += 1) motion.step(FRAME);
+    scene.dragTo({ x: grab.x + 6, y: grab.y });
+    motion.step(FRAME);
+    scene.endDrag();
+    motion.release();
+
+    const centers = [];
+    let frames = 0;
+    do {
+      const { left, right } = visibleEdges(motion, scene);
+      centers.push((left + right) / 2);
+      frames += 1;
+    } while (motion.step(FRAME) && frames < 120);
+    const { left, right } = visibleEdges(motion, scene);
+    centers.push((left + right) / 2);
+
+    const finalCenter = centers.at(-1);
+    for (const center of centers) assert.ok(Math.abs(center - finalCenter) < 0.01, `center drift ${center - finalCenter}`);
+  });
+});
+
 describe("重設、拆開、復原的移動", () => {
   test("零件以動畫飛到新位置，最後完全對齊", () => {
     const offset = { x: 0, y: 0 };
