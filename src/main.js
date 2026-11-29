@@ -1,5 +1,7 @@
-// 啟動頁面：讀取食物清單與遊戲規則、切換食物、拖曳、按鈕，以及載入錯誤。
+// 啟動頁面：讀取食物清單與遊戲規則、切換食物、拖曳、工具列、圖層面板、存成圖片，以及載入錯誤。
+// 狀態文字只給螢幕閱讀器朗讀（data-status 是 sr-only），畫面上不顯示。
 
+import { downloadPng } from "./export.js";
 import { cssToStage, fitViewport } from "./geometry.js";
 import { attachPointerInput } from "./input.js";
 import { createBrowserLoaders, loadCatalog, loadFood } from "./loader.js";
@@ -17,17 +19,32 @@ const elements = {
   error: document.querySelector("[data-error]"),
   errorMessage: document.querySelector("[data-error-message]"),
   errorDetails: document.querySelector("[data-error-details]"),
+  layerList: document.querySelector("[data-layer-list]"),
+  layerNote: document.querySelector("[data-layer-note]"),
   actions: {
     explode: document.querySelector('[data-action="explode"]'),
     undo: document.querySelector('[data-action="undo"]'),
     reset: document.querySelector('[data-action="reset"]'),
+    export: document.querySelector('[data-action="export"]'),
   },
 };
 const ctx = elements.canvas.getContext("2d");
 const loaders = createBrowserLoaders();
 const loadedFoods = new Map();
 
-const state = { game: null, entry: null, food: null, rules: null, scene: null, motion: null, viewport: null, requestId: 0, frame: 0, lastTime: 0 };
+const state = {
+  game: null,
+  entry: null,
+  food: null,
+  rules: null,
+  scene: null,
+  motion: null,
+  viewport: null,
+  selectedId: null,
+  requestId: 0,
+  frame: 0,
+  lastTime: 0,
+};
 const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 const isInteractive = () => Boolean(state.scene && state.rules?.interactive);
@@ -67,11 +84,103 @@ const announce = (text) => {
   elements.status.textContent = text;
 };
 
-const updateControls = () => {
+// Lucide（CDN）把 <i data-lucide> 換成 SVG；CDN 沒載到時按鈕仍有文字或 aria-label。
+const refreshIcons = () => window.lucide?.createIcons();
+
+const iconButton = ({ icon, label, onClick, disabled, dataset = {} }) => {
+  const button = Object.assign(document.createElement("button"), { type: "button", className: "btn", disabled });
+  button.dataset.variant = "ghost";
+  button.dataset.size = "icon-sm";
+  Object.assign(button.dataset, dataset);
+  button.setAttribute("aria-label", label);
+  button.title = label;
+  const glyph = document.createElement("i");
+  glyph.dataset.lucide = icon;
+  glyph.setAttribute("aria-hidden", "true");
+  button.append(glyph);
+  button.addEventListener("click", onClick);
+  return button;
+};
+
+// 圖層面板：由上到下列出零件，可以選取、上移、下移。重繪後把焦點放回原本的按鈕。
+const renderLayers = ({ focus } = {}) => {
+  const interactive = isInteractive();
+  elements.layerNote.hidden = !state.scene || interactive;
+  if (!interactive) {
+    elements.layerList.replaceChildren();
+    return;
+  }
+  const assetUrl = new Map(state.food.definition.assets.map((asset) => [asset.id, asset.url]));
+  elements.layerList.replaceChildren(
+    ...state.scene.getLayers().map((layer) => {
+      const row = document.createElement("li");
+      row.className = "layer-row";
+      row.dataset.layerId = layer.id;
+      row.dataset.selected = String(layer.id === state.selectedId);
+
+      const select = Object.assign(document.createElement("button"), { type: "button", className: "layer-select" });
+      select.setAttribute("aria-pressed", String(layer.id === state.selectedId));
+      const thumb = document.createElement("span");
+      thumb.className = "layer-thumb";
+      thumb.append(Object.assign(document.createElement("img"), { src: assetUrl.get(layer.assetId), alt: "" }));
+      const name = Object.assign(document.createElement("span"), { className: "layer-name", textContent: layer.label });
+      select.append(thumb, name);
+      select.addEventListener("click", () => selectLayer(layer.id));
+
+      const actions = document.createElement("div");
+      actions.className = "layer-actions";
+      actions.append(
+        iconButton({
+          icon: "chevron-up",
+          label: `${layer.label}上移一層`,
+          disabled: !layer.canMoveUp,
+          dataset: { move: "up" },
+          onClick: () => moveLayer(layer.id, "up"),
+        }),
+        iconButton({
+          icon: "chevron-down",
+          label: `${layer.label}下移一層`,
+          disabled: !layer.canMoveDown,
+          dataset: { move: "down" },
+          onClick: () => moveLayer(layer.id, "down"),
+        }),
+      );
+      row.append(select, actions);
+      return row;
+    }),
+  );
+  refreshIcons();
+  if (focus) {
+    const row = elements.layerList.querySelector(`[data-layer-id="${focus.id}"]`);
+    const preferred = row?.querySelector(`[data-move="${focus.move}"]`);
+    const target = preferred && !preferred.disabled ? preferred : row?.querySelector("[data-move]:not(:disabled)") ?? row?.querySelector(".layer-select");
+    target?.focus();
+  }
+};
+
+const selectLayer = (objectId) => {
+  state.selectedId = objectId;
+  announce(`選取了${state.scene.labelOf(objectId)}`);
+  renderLayers({ focus: null });
+  elements.layerList.querySelector(`[data-layer-id="${objectId}"] .layer-select`)?.focus();
+};
+
+const moveLayer = (objectId, direction) => {
+  state.selectedId = objectId;
+  if (state.scene.moveLayer(objectId, direction)) {
+    announce(`${state.scene.labelOf(objectId)}${direction === "up" ? "上移" : "下移"}一層`);
+  }
+  updateControls({ focus: { id: objectId, move: direction } });
+  animate();
+};
+
+const updateControls = ({ focus } = {}) => {
   const interactive = isInteractive();
   elements.actions.explode.disabled = !interactive || !state.scene.canExplode();
   elements.actions.undo.disabled = !interactive || !state.scene.canUndo();
   elements.actions.reset.disabled = !interactive || state.scene.isAssembled();
+  elements.actions.export.disabled = !state.scene;
+  renderLayers({ focus });
   elements.canvas.setAttribute(
     "aria-label",
     state.entry ? `${state.entry.name}，${state.scene?.isAssembled() !== false ? "已組好" : "已拆開"}` : "料理區",
@@ -128,6 +237,8 @@ const input = attachPointerInput(elements.canvas, {
   onDragStart: (objectId, point) => {
     const { ids, label } = state.scene.beginDrag(objectId, point);
     state.motion.pickUp(ids, objectId, point);
+    state.selectedId = objectId;
+    renderLayers();
     announce(`拿起了${label}`);
     animate();
   },
@@ -151,7 +262,21 @@ const input = attachPointerInput(elements.canvas, {
   },
 });
 
+const exportImage = async () => {
+  if (!state.scene) return;
+  try {
+    await downloadPng(state.food, state.scene.getRenderItems());
+    announce("已存成圖片");
+  } catch (error) {
+    showError(error);
+  }
+};
+
 const runAction = (action) => {
+  if (action === "export") {
+    exportImage();
+    return;
+  }
   if (!isInteractive()) return;
   const messages = {
     explode: () => state.scene.explode() && "拆開了，把零件拿起來看看",
@@ -195,6 +320,7 @@ const selectFood = async (entry) => {
     state.food = food;
     state.rules = rules;
     state.scene = createScene(food.definition, rules, state.game);
+    state.selectedId = null;
     state.motion = createMotion({
       objectIds: food.definition.objects.map((object) => object.id),
       getOffset: state.scene.getOffset,
@@ -220,6 +346,7 @@ const selectFood = async (entry) => {
 const buildPicker = (catalog) => {
   elements.picker.replaceChildren(
     ...catalog.map((entry) => {
+      const item = document.createElement("li");
       const button = document.createElement("button");
       button.type = "button";
       button.className = "food-option";
@@ -234,7 +361,8 @@ const buildPicker = (catalog) => {
       const label = Object.assign(document.createElement("span"), { textContent: entry.name });
       button.append(thumbnail, label);
       button.addEventListener("click", () => selectFood(entry));
-      return button;
+      item.append(button);
+      return item;
     }),
   );
 };
@@ -263,5 +391,6 @@ reducedMotionQuery.addEventListener("change", (event) => {
   animate();
 });
 
+refreshIcons();
 updateControls();
 start();

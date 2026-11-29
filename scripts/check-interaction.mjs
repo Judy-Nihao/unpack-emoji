@@ -2,9 +2,10 @@
 // 檢查使用者看得到的結果：狀態文字、按鈕可否按、畫面是否回到組好的樣子、手感（拿起放大、放下停穩、不吸附）。
 // 用法：npm run check:interaction [截圖輸出資料夾]
 
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { readPngSize } from "./import-food.mjs";
 import { launchBrowser, sleep, VIEWPORTS } from "./lib/cdp.mjs";
 
 const CAKE = "strawberry-shortcake";
@@ -131,6 +132,20 @@ const main = async () => {
     await waitFor(`document.querySelector("[data-status]").textContent.startsWith(${JSON.stringify(readyText)})`, id);
     await waitSettled(id);
   };
+  const clickLabel = async (label) => {
+    await evaluate(`document.querySelector('[aria-label=${JSON.stringify(label)}]').click()`);
+    await waitFrame();
+  };
+  const layerNames = () => evaluate(`[...document.querySelectorAll("[data-layer-list] .layer-name")].map((n) => n.textContent)`);
+  const downloadDir = path.join(outDir, "downloads");
+  const waitForDownload = async () => {
+    for (let i = 0; i < 50; i += 1) {
+      const files = (await readdir(downloadDir).catch(() => [])).filter((name) => name.endsWith(".png"));
+      if (files.length > 0) return files[0];
+      await sleep(100);
+    }
+    return null;
+  };
   const setReducedMotion = (on) =>
     send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: on ? "reduce" : "no-preference" }] });
 
@@ -222,6 +237,40 @@ const main = async () => {
       await waitSettled("復原");
       view = await looksAssembled();
       check(view.ok, "拆開後按「復原」回到組好的樣子", view.detail);
+
+      // 圖層面板：草莓下移一層後到了奶油外層下面；復原後回到原本的順序。
+      check(
+        JSON.stringify(await layerNames()) === JSON.stringify(["草莓葉", "草莓", "奶油外層", "上層蛋糕", "鮮奶油夾層", "下層蛋糕"]),
+        "圖層面板由上到下列出零件",
+        (await layerNames()).join("、"),
+      );
+      await clickLabel("草莓下移一層");
+      await waitSettled("圖層下移");
+      const reordered = await changedPixels("assembled");
+      check(
+        (await layerNames())[2] === "草莓" && reordered > 300 && !(await disabled("undo")),
+        "按「下移」後草莓被奶油外層蓋住，可以復原",
+        `${(await layerNames()).join("、")}，${reordered} 個像素不同`,
+      );
+      await clickAction("undo");
+      await waitSettled("復原圖層");
+      view = await looksAssembled();
+      check(view.ok && (await layerNames())[1] === "草莓", "復原後圖層順序回到原本", view.detail);
+
+      // 存成圖片：下載一張 PNG，畫面不受影響。
+      await rm(downloadDir, { recursive: true, force: true });
+      await mkdir(downloadDir, { recursive: true });
+      await send("Browser.setDownloadBehavior", { behavior: "allow", downloadPath: downloadDir });
+      await clickAction("export");
+      const downloaded = await waitForDownload();
+      const size = downloaded ? readPngSize(await readFile(path.join(downloadDir, downloaded))) : null;
+      check(
+        Boolean(size) && /^unpack-emoji-strawberry-shortcake-\d{8}-\d{6}\.png$/.test(downloaded) && size.width > 300 && size.height > 300,
+        "按「存成圖片」下載一張 PNG",
+        downloaded ? `${downloaded}，${size?.width}×${size?.height}` : "沒有下載",
+      );
+      view = await looksAssembled();
+      check(view.ok, "存成圖片不影響畫面", view.detail);
 
       // 取消：拖曳中按 Esc，零件回到原處，放開後也不會再移動。
       const holding = await dragFood(sponge, add(sponge, { x: 120, y: 80 }), touch, { release: false });

@@ -1,5 +1,6 @@
-// 場景狀態：每個物件的實際位置、前後順序、拖曳、復原與重設。
+// 場景狀態：每個物件的實際位置、圖層順序、拖曳、復原與重設。
 // 不吸附：零件放在哪裡就停在哪裡（使用者決定，見 docs/PRODUCT_LOG.md）。
+// 圖層順序只能用 moveLayer 調整；拖曳時零件暫時畫在最上層，放下後回到原本的圖層。
 // 不碰 DOM 與 Canvas。位置以「相對於組裝位置的位移」記錄，(0,0) 就是在原位。
 // 只有這個模組能改狀態；renderer 透過 getRenderItems 讀取。
 
@@ -10,6 +11,7 @@ import { MATERIALS } from "./materials.js";
 
 const ORIGIN = Object.freeze({ x: 0, y: 0 });
 const samePoint = (a, b) => a.x === b.x && a.y === b.y;
+const sameList = (a, b) => a.length === b.length && a.every((value, index) => value === b[index]);
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const insideRect = (point, rect) =>
   point.x >= rect.x && point.x < rect.x + rect.width && point.y >= rect.y && point.y < rect.y + rect.height;
@@ -44,9 +46,14 @@ export const createScene = (definition, rules, { stage, interaction }) => {
 
   const assetSize = definition.canvas.width;
   const history = createHistory(interaction.historyLimit);
-  // 每個物件：offset 是相對組裝位置的位移；layer 為 null 時照 manifest 的前後順序，有數字時疊在上面（越大越上面）。
-  const objects = new Map(definition.objects.map((object) => [object.id, { offset: ORIGIN, layer: null }]));
-  let layerCounter = 0;
+  // 初始圖層順序（由下到上）：依每個物件第一個繪製步驟的 zIndex。
+  const initialOrder = definition.objects
+    .map((object) => ({ id: object.id, z: Math.min(...definition.drawSteps.filter((s) => s.objectId === object.id).map((s) => s.zIndex)) }))
+    .sort((a, b) => a.z - b.z)
+    .map((entry) => entry.id);
+  // 可以復原的狀態：每個物件的位移，以及圖層順序。
+  let offsets = new Map(definition.objects.map((object) => [object.id, ORIGIN]));
+  let order = [...initialOrder];
   let drag = null;
 
   // 舞台在食物座標中的範圍；拖曳的抓取點不能超出，零件就不會消失在畫面外。
@@ -61,21 +68,23 @@ export const createScene = (definition, rules, { stage, interaction }) => {
     y: clamp(point.y, bounds.minY, bounds.maxY),
   });
 
-  const snapshot = () => new Map([...objects].map(([id, state]) => [id, { ...state }]));
+  const snapshot = () => ({ offsets: new Map(offsets), order: [...order] });
   const restore = (saved) => {
-    for (const [id, state] of saved) objects.set(id, { ...state });
+    offsets = new Map(saved.offsets);
+    order = [...saved.order];
   };
   const changedSince = (saved) =>
-    [...objects].some(([id, state]) => !samePoint(state.offset, saved.get(id).offset) || state.layer !== saved.get(id).layer);
+    !sameList(order, saved.order) || [...offsets].some(([id, offset]) => !samePoint(offset, saved.offsets.get(id)));
 
   const groupOf = (objectId) => definition.groups.find((group) => group.objectIds.includes(objectId));
   const isTogether = (group) =>
-    group.objectIds.every((id) => samePoint(objects.get(id).offset, objects.get(group.objectIds[0]).offset));
+    group.objectIds.every((id) => samePoint(offsets.get(id), offsets.get(group.objectIds[0])));
 
+  const labelOf = (id) => rules.labels?.[id] ?? id;
   const labelFor = (ids) => {
     const group = groupOf(ids[0]);
     if (group && ids.length === group.objectIds.length) return rules.groups?.[group.id]?.label ?? group.id;
-    return rules.labels?.[ids[0]] ?? ids[0];
+    return labelOf(ids[0]);
   };
 
   // 決定這次拿起哪些物件：
@@ -85,19 +94,31 @@ export const createScene = (definition, rules, { stage, interaction }) => {
   const idsToDrag = (objectId) => {
     const group = groupOf(objectId);
     if (!group || !isTogether(group)) return [objectId];
-    const awayFromHome = !samePoint(objects.get(objectId).offset, ORIGIN);
+    const awayFromHome = !samePoint(offsets.get(objectId), ORIGIN);
     const pluckable = rules.groups?.[group.id]?.pluckable ?? [];
     return awayFromHome && pluckable.includes(objectId) ? [objectId] : group.objectIds;
   };
 
-  // 繪製清單：照前後順序排好（layer 為 null 的照 manifest 順序，其餘依 layer 疊在上面）。
-  const getRenderItems = () =>
-    definition.drawSteps
-      .map((step, index) => {
-        const state = objects.get(step.objectId);
-        return { step, offset: state.offset, layer: state.layer, alpha: 1, index };
-      })
-      .sort((a, b) => (a.layer ?? -1) - (b.layer ?? -1) || a.index - b.index);
+  // 繪製清單（由下到上）。
+  // - 圖層順序沒被調整過時，照 manifest 的 zIndex（保留奶茶吸管這類「同一物件畫兩次」的穿插順序）
+  // - 調整過之後，依圖層順序逐一畫出每個物件的繪製步驟
+  // - 拖曳中的物件暫時畫在最上層
+  const getRenderItems = () => {
+    const rank = new Map(order.map((id, index) => [id, index]));
+    const dragged = new Set(drag?.ids ?? []);
+    const reordered = !sameList(order, initialOrder);
+    return definition.drawSteps
+      .map((step, index) => ({ step, offset: offsets.get(step.objectId), alpha: 1, index }))
+      .sort((a, b) => {
+        const lift = Number(dragged.has(a.step.objectId)) - Number(dragged.has(b.step.objectId));
+        if (lift !== 0) return lift;
+        if (reordered) {
+          const byLayer = rank.get(a.step.objectId) - rank.get(b.step.objectId);
+          if (byLayer !== 0) return byLayer;
+        }
+        return a.index - b.index;
+      });
+  };
 
   // 從最上層往下找第一個在該點不透明的零件。point 是食物座標。
   const hitTest = (point, masks) => {
@@ -118,10 +139,7 @@ export const createScene = (definition, rules, { stage, interaction }) => {
   const beginDrag = (objectId, point) => {
     if (drag) cancelDrag();
     const ids = idsToDrag(objectId);
-    const saved = snapshot();
-    layerCounter += 1;
-    for (const id of ids) objects.set(id, { ...objects.get(id), layer: layerCounter });
-    drag = { ids, primaryId: objectId, saved, startPoint: clampToStage(point) };
+    drag = { ids, primaryId: objectId, saved: snapshot(), startPoint: clampToStage(point) };
     return { ids, label: labelFor(ids) };
   };
 
@@ -131,32 +149,21 @@ export const createScene = (definition, rules, { stage, interaction }) => {
     const dx = p.x - drag.startPoint.x;
     const dy = p.y - drag.startPoint.y;
     for (const id of drag.ids) {
-      const start = drag.saved.get(id).offset;
-      objects.set(id, { ...objects.get(id), offset: { x: start.x + dx, y: start.y + dy } });
+      const start = drag.saved.offsets.get(id);
+      offsets.set(id, { x: start.x + dx, y: start.y + dy });
     }
   };
 
-  // 放開：停在放開的位置。回傳結果給畫面顯示狀態文字。
+  // 放開：停在放開的位置，圖層順序不變。回傳結果給畫面（螢幕閱讀器）使用。
   const endDrag = () => {
     if (!drag) return null;
     const { ids, saved, primaryId } = drag;
     drag = null;
     const label = labelFor(ids);
-    const startedHome = samePoint(saved.get(primaryId).offset, ORIGIN);
-
-    // 剛好放回原位時，恢復 manifest 的前後順序，畫面和組好時一樣。
-    for (const id of ids) {
-      if (samePoint(objects.get(id).offset, ORIGIN)) objects.set(id, { ...objects.get(id), layer: null });
-    }
-    // 位置沒有實際改變時（只點一下），恢復原本順序，不記入復原。
-    const moved = ids.some((id) => !samePoint(objects.get(id).offset, saved.get(id).offset));
-    if (!moved) {
-      restore(saved);
-      return { ids, label, result: "unchanged" };
-    }
+    // 位置沒有實際改變時（只點一下），不記入復原。
+    if (!changedSince(saved)) return { ids, label, result: "unchanged" };
     history.push(saved);
-    const result = startedHome ? "taken-out" : "moved";
-    return { ids, label, result };
+    return { ids, label, result: samePoint(saved.offsets.get(primaryId), ORIGIN) ? "taken-out" : "moved" };
   };
 
   const cancelDrag = () => {
@@ -165,15 +172,34 @@ export const createScene = (definition, rules, { stage, interaction }) => {
     drag = null;
   };
 
-  // 把所有物件設到指定位移，前後順序回到 manifest；有改變才記入復原。
-  const setAll = (offsetFor) => {
+  // 記入復原後套用改變；沒有實際改變就不記。
+  const commit = (apply) => {
     if (drag) cancelDrag();
     const saved = snapshot();
-    for (const id of objects.keys()) objects.set(id, { offset: offsetFor(id), layer: null });
+    apply();
     if (!changedSince(saved)) return false;
     history.push(saved);
     return true;
   };
+
+  // 上移（往上層）或下移一層。
+  const moveLayer = (objectId, direction) =>
+    commit(() => {
+      const index = order.indexOf(objectId);
+      const target = direction === "up" ? index + 1 : index - 1;
+      if (index < 0 || target < 0 || target >= order.length) return;
+      [order[index], order[target]] = [order[target], order[index]];
+    });
+
+  // 圖層面板用：由上到下。
+  const getLayers = () =>
+    [...order].reverse().map((id, index, list) => ({
+      id,
+      label: labelOf(id),
+      assetId: definition.drawSteps.find((step) => step.objectId === id).assetId,
+      canMoveUp: index > 0,
+      canMoveDown: index < list.length - 1,
+    }));
 
   return {
     hitTest,
@@ -182,9 +208,12 @@ export const createScene = (definition, rules, { stage, interaction }) => {
     endDrag,
     cancelDrag,
     getRenderItems,
-    getOffset: (id) => objects.get(id).offset,
+    getLayers,
+    moveLayer,
+    labelOf,
+    getOffset: (id) => offsets.get(id),
     isDragging: () => drag !== null,
-    isAssembled: () => [...objects.values()].every((state) => samePoint(state.offset, ORIGIN)),
+    isAssembled: () => sameList(order, initialOrder) && [...offsets.values()].every((offset) => samePoint(offset, ORIGIN)),
     canUndo: () => history.size() > 0,
     canExplode: () => Object.keys(rules.exploded ?? {}).length > 0,
     undo: () => {
@@ -194,7 +223,16 @@ export const createScene = (definition, rules, { stage, interaction }) => {
       restore(previous);
       return true;
     },
-    reset: () => setAll(() => ORIGIN),
-    explode: () => setAll((id) => rules.exploded?.[id] ?? ORIGIN),
+    // 重設：位置與圖層順序都回到組好的樣子。
+    reset: () =>
+      commit(() => {
+        offsets = new Map([...offsets.keys()].map((id) => [id, ORIGIN]));
+        order = [...initialOrder];
+      }),
+    // 拆開：只改位置，保留目前的圖層順序。
+    explode: () =>
+      commit(() => {
+        offsets = new Map([...offsets.keys()].map((id) => [id, rules.exploded?.[id] ?? ORIGIN]));
+      }),
   };
 };

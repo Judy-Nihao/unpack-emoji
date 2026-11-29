@@ -232,6 +232,80 @@ describe("取消、復原與重設", () => {
   });
 });
 
+describe("圖層順序", () => {
+  const manifestOrder = () => cake.drawSteps.map((step) => step.id);
+  const layerIds = (scene) => scene.getLayers().map((layer) => layer.id);
+
+  test("圖層清單由上到下列出零件與名稱", () => {
+    const scene = newCakeScene();
+
+    assert.deepEqual(
+      scene.getLayers().map((layer) => [layer.id, layer.label]),
+      [
+        ["strawberry-calyx", "草莓葉"],
+        ["strawberry-fruit", "草莓"],
+        ["top-back-frosting", "奶油外層"],
+        ["sponge-upper", "上層蛋糕"],
+        ["cream-filling", "鮮奶油夾層"],
+        ["sponge-lower", "下層蛋糕"],
+      ],
+    );
+  });
+
+  test("拖曳放下後回到原本的圖層位置，不會自動疊到最上層", () => {
+    const scene = newCakeScene();
+
+    drag(scene, "top-back-frosting", { x: 129, y: 126 }, { x: 135, y: 126 });
+
+    assert.deepEqual(drawOrder(scene), manifestOrder());
+  });
+
+  test("上移、下移改變前後順序；最上層不能再上移、最下層不能再下移", () => {
+    const scene = newCakeScene();
+
+    assert.equal(scene.moveLayer("strawberry-fruit", "down"), true);
+    assert.deepEqual(layerIds(scene).slice(0, 3), ["strawberry-calyx", "top-back-frosting", "strawberry-fruit"]);
+    assert.equal(scene.moveLayer("strawberry-calyx", "up"), false);
+    assert.equal(scene.moveLayer("sponge-lower", "down"), false);
+    const [top, , , , , bottom] = scene.getLayers();
+    assert.equal(top.canMoveUp, false);
+    assert.equal(bottom.canMoveDown, false);
+  });
+
+  test("畫面與點擊都照新的前後順序：草莓移到奶油下面後，點同一處會選到奶油", () => {
+    const scene = newCakeScene();
+    scene.moveLayer("strawberry-fruit", "down");
+
+    assert.ok(drawOrder(scene).indexOf("strawberry-fruit") < drawOrder(scene).indexOf("top-back-frosting"));
+    assert.equal(scene.hitTest({ x: 100, y: 80 }, masksFor(cake)), "top-back-frosting");
+  });
+
+  test("調整圖層可以復原；重設會恢復原本的圖層順序", () => {
+    const scene = newCakeScene();
+    scene.moveLayer("sponge-lower", "up");
+    scene.moveLayer("sponge-lower", "up");
+
+    scene.undo();
+    assert.deepEqual(layerIds(scene).slice(-2), ["sponge-lower", "cream-filling"]);
+    assert.equal(scene.isAssembled(), false);
+
+    scene.reset();
+    assert.deepEqual(drawOrder(scene), manifestOrder());
+    assert.equal(scene.isAssembled(), true);
+  });
+
+  test("拖曳中的零件暫時畫在最上層，取消後回到原本的圖層", () => {
+    const scene = newCakeScene();
+    scene.moveLayer("strawberry-fruit", "down");
+
+    scene.beginDrag("sponge-lower", { x: 118, y: 156 });
+    assert.equal(drawOrder(scene).at(-1), "sponge-lower");
+    scene.cancelDrag();
+
+    assert.equal(layerIds(scene).at(-1), "sponge-lower");
+  });
+});
+
 describe("拆開", () => {
   test("拆開後每個零件移到 game.json 設定的位置，可以復原", () => {
     const scene = newCakeScene();

@@ -1,0 +1,50 @@
+/* 配色與字型：覆蓋 shadcn-html 的 default-semantic-tokens.css（2026-11-29 使用者同意採用它的變數）。
+   在 index.html 中排在 shadcn-html 之後載入，同名變數才會蓋過去。變數名稱沿用 shadcn 慣例，不另外新增。 */
+
+:root {
+  color-scheme: light;
+
+  /* 頁面：奶油色底、深咖啡字 */
+  --background: #fbf5ec;
+  --foreground: #3d2f28;
+
+  /* 卡片與彈出層：白底 */
+  --card: #ffffff;
+  --card-foreground: #3d2f28;
+  --popover: #ffffff;
+  --popover-foreground: #3d2f28;
+
+  /* 主要按鈕（存成圖片）：莓果粉，白字對比 ≥ 4.5 */
+  --primary: #c4456a;
+  --primary-foreground: #ffffff;
+
+  /* 次要、選取中的底色：淡粉 */
+  --secondary: #fde8ee;
+  --secondary-foreground: #8a2f4a;
+  --accent: #fdeef2;
+  --accent-foreground: #3d2f28;
+
+  /* 輔助文字與分隔 */
+  --muted: #f6eee4;
+  --muted-foreground: #7a655a;
+  --border: #eddfd2;
+  --input: #eddfd2;
+  --ring: #e8838f;
+
+  --destructive: #c0392b;
+  --destructive-foreground: #ffffff;
+
+  --sidebar: #fffaf4;
+  --sidebar-foreground: #3d2f28;
+  --sidebar-primary: #c4456a;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #fdeef2;
+  --sidebar-accent-foreground: #3d2f28;
+  --sidebar-border: #eddfd2;
+  --sidebar-ring: #e8838f;
+
+  /* 圓一點，比較可愛 */
+  --radius: 0.875rem;
+
+  --font-sans: system-ui, -apple-system, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+}

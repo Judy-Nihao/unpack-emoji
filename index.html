@@ -5,34 +5,64 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Unpack Emoji</title>
     <link rel="icon" href="data:," />
+    <!-- 載入順序有意義：app.css 先宣告 @layer 順序；shadcn-html 的元件在 components 層；tokens.css 最後覆蓋配色。 -->
     <link rel="stylesheet" href="./styles/app.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/codylindley/shadcn-html@v0.7.13-alpha/dist/theme/default-semantic-tokens.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/codylindley/shadcn-html@v0.7.13-alpha/dist/components/button/button.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/codylindley/shadcn-html@v0.7.13-alpha/dist/components/card/card.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/codylindley/shadcn-html@v0.7.13-alpha/dist/components/separator/separator.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/codylindley/shadcn-html@v0.7.13-alpha/dist/components/scroll-area/scroll-area.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/codylindley/shadcn-html@v0.7.13-alpha/dist/components/icon/icon.css" />
+    <link rel="stylesheet" href="./styles/tokens.css" />
+    <script src="https://unpkg.com/lucide@1.8.0/dist/umd/lucide.min.js" defer></script>
     <script type="module" src="./src/main.js"></script>
   </head>
   <body>
-    <main class="app">
+    <div class="app">
       <header class="app-header">
         <h1 class="app-title">Unpack Emoji</h1>
         <p class="app-subtitle">把食物拆開，再組回去</p>
       </header>
 
-      <nav class="food-picker" aria-label="選擇食物" data-food-picker></nav>
+      <aside class="card panel food-panel" aria-labelledby="food-heading">
+        <h2 class="panel-title" id="food-heading">食物</h2>
+        <ul class="food-list" data-food-picker></ul>
+      </aside>
 
-      <section class="kitchen" aria-label="料理區">
-        <canvas class="stage" role="img" aria-label="料理區" data-stage-canvas></canvas>
-      </section>
+      <main class="workspace">
+        <div class="toolbar" role="toolbar" aria-label="操作">
+          <button type="button" class="btn" data-variant="outline" data-action="explode" disabled>
+            <i data-lucide="split" aria-hidden="true"></i>拆開
+          </button>
+          <button type="button" class="btn" data-variant="outline" data-action="undo" disabled>
+            <i data-lucide="undo-2" aria-hidden="true"></i>復原
+          </button>
+          <button type="button" class="btn" data-variant="outline" data-action="reset" disabled>
+            <i data-lucide="rotate-ccw" aria-hidden="true"></i>重設
+          </button>
+          <button type="button" class="btn" data-variant="default" data-action="export" disabled>
+            <i data-lucide="image-down" aria-hidden="true"></i>存成圖片
+          </button>
+        </div>
 
-      <div class="controls" role="group" aria-label="操作">
-        <button type="button" class="control" data-action="explode" disabled>拆開</button>
-        <button type="button" class="control" data-action="undo" disabled>復原</button>
-        <button type="button" class="control" data-action="reset" disabled>重設</button>
-      </div>
+        <div class="stage-frame">
+          <canvas class="stage" role="img" aria-label="料理區" data-stage-canvas></canvas>
+        </div>
 
-      <p class="status" role="status" aria-live="polite" data-status></p>
+        <!-- 狀態只給螢幕閱讀器朗讀，畫面上不顯示。 -->
+        <p class="sr-only" role="status" aria-live="polite" data-status></p>
 
-      <div class="load-error" role="alert" hidden data-error>
-        <p class="load-error-title" data-error-message></p>
-        <ul class="load-error-details" data-error-details></ul>
-      </div>
-    </main>
+        <div class="load-error" role="alert" hidden data-error>
+          <p class="load-error-title" data-error-message></p>
+          <ul class="load-error-details" data-error-details></ul>
+        </div>
+      </main>
+
+      <aside class="card panel layer-panel" aria-labelledby="layer-heading">
+        <h2 class="panel-title" id="layer-heading">圖層</h2>
+        <ol class="layer-list scroll-area" data-layer-list></ol>
+        <p class="panel-note" hidden data-layer-note>這份食物的拆解還在製作中</p>
+      </aside>
+    </div>
   </body>
 </html>
