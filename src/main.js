@@ -125,15 +125,14 @@ const input = attachPointerInput(elements.canvas, {
   },
   hitTest: (point) => state.scene.hitTest(point, state.food.masks),
   isEnabled: isInteractive,
-  onDragStart: (objectId, point, time) => {
+  onDragStart: (objectId, point) => {
     const { ids, label } = state.scene.beginDrag(objectId, point);
-    state.motion.pickUp(ids, objectId, point, time);
+    state.motion.pickUp(ids, objectId, point);
     announce(`拿起了${label}`);
     animate();
   },
-  onDragMove: (point, time) => {
+  onDragMove: (point) => {
     state.scene.dragTo(point);
-    state.motion.dragMove(point, time);
     animate();
   },
   onDragEnd: () => {

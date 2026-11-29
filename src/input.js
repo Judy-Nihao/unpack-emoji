@@ -1,5 +1,4 @@
 // 滑鼠與觸控輸入：Pointer Events + pointer capture，一次只拖一個物件。
-// 回呼會帶事件時間（event.timeStamp，毫秒），手感模組用它計算拖曳速度。
 // 完整處理放開、系統取消（pointercancel）、失去 capture、視窗失焦與 Esc。
 
 export const attachPointerInput = (canvas, { toFood, hitTest, isEnabled, onDragStart, onDragMove, onDragEnd, onDragCancel }) => {
@@ -38,12 +37,12 @@ export const attachPointerInput = (canvas, { toFood, hitTest, isEnabled, onDragS
     activePointerId = event.pointerId;
     canvas.setPointerCapture(event.pointerId);
     setCursor("grabbing");
-    onDragStart(objectId, point, event.timeStamp);
+    onDragStart(objectId, point);
   };
 
   const handleMove = (event) => {
     if (event.pointerId === activePointerId) {
-      onDragMove(pointFrom(event), event.timeStamp);
+      onDragMove(pointFrom(event));
       return;
     }
     if (activePointerId === null && event.pointerType === "mouse") {
