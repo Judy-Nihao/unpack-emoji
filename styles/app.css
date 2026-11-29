@@ -133,14 +133,35 @@
     background: var(--card);
   }
 
-  /* 窄螢幕（小於 30rem）：前三顆只留文字，讓四顆按鈕在 360px 寬的手機也排得下；「存成圖片」保留圖示。 */
+  /* 窄螢幕（小於 30rem）：前三顆只留文字、左右內距縮小，四顆按鈕在 320px 寬也排得下；「存成圖片」保留圖示。 */
+  .stage-column .toolbar .btn {
+    padding-inline: 0.5rem;
+  }
+
   .stage-column .toolbar .btn[data-variant="ghost"] [data-lucide] {
     display: none;
   }
 
   @media (min-width: 30rem) {
+    .stage-column .toolbar .btn {
+      padding-inline: 0.75rem;
+    }
+
     .stage-column .toolbar .btn[data-variant="ghost"] [data-lucide] {
       display: inline-flex;
+    }
+  }
+
+  /* 觸控裝置（不論螢幕大小）：工具列、抽屜開關、圖層上移下移至少 44px 高，手指好按。 */
+  @media (pointer: coarse) {
+    .stage-column .toolbar .btn,
+    .sheet-triggers .btn {
+      height: 2.75rem;
+    }
+
+    .layer-actions .btn {
+      width: 2.75rem;
+      height: 2.75rem;
     }
   }
 
@@ -182,6 +203,57 @@
     .stage-column .app-title,
     .stage-column .toolbar {
       margin-top: 0;
+    }
+  }
+
+  /* -- 矮的橫向畫面（例如手機橫放 844×390）：高度留給料理區，工具列改直排放在右側 -- */
+  @media (orientation: landscape) and (max-height: 32rem) and (max-width: 63.99rem) {
+    .app {
+      gap: 0.5rem;
+      padding-block: 0.5rem calc(0.5rem + env(safe-area-inset-bottom));
+    }
+
+    .stage-column {
+      display: grid;
+      grid-template-columns: auto auto;
+      grid-template-areas:
+        "title title"
+        "stage toolbar";
+      align-content: center;
+      justify-content: center;
+      gap: 0.5rem 0.75rem;
+    }
+
+    .app-title {
+      grid-area: title;
+      margin-top: 0;
+    }
+
+    .stage-column .app-title,
+    .stage {
+      /* 扣掉頁首、標題與上下留白（約 6.5rem）。 */
+      width: calc(100dvh - 6.5rem);
+    }
+
+    .stage {
+      grid-area: stage;
+    }
+
+    .stage-column .toolbar {
+      grid-area: toolbar;
+      flex-direction: column;
+      align-self: center;
+      margin-top: 0;
+    }
+
+    .stage-column .toolbar > .separator[data-orientation="vertical"] {
+      width: 100%;
+      height: 1px;
+      margin: 0.25rem 0;
+    }
+
+    .stage-column .toolbar .btn[data-variant="ghost"] [data-lucide] {
+      display: inline-flex;
     }
   }
 
