@@ -77,39 +77,36 @@ describe("拿起與放下", () => {
   });
 });
 
-describe("吸附放回", () => {
-  test("在原位附近放開會吸回原位，並恢復原本的前後順序", () => {
+describe("不吸附：放在哪裡就停在哪裡", () => {
+  test("放在原位附近，零件停在放開的位置，不會被吸回原位", () => {
     const scene = newCakeScene();
     drag(scene, "sponge-upper", { x: 119, y: 101 }, FAR_AWAY);
 
-    const result = drag(scene, "sponge-upper", FAR_AWAY, { x: 119 + 10, y: 101 - 8 });
+    const result = drag(scene, "sponge-upper", FAR_AWAY, { x: 119 + 4, y: 101 - 3 });
 
-    assert.equal(result.result, "returned");
-    assert.deepEqual(offsetOf(scene, "sponge-upper"), { x: 0, y: 0 });
-    assert.deepEqual(drawOrder(scene), cake.drawSteps.map((step) => step.id));
+    assert.equal(result.result, "moved");
+    assert.deepEqual(offsetOf(scene, "sponge-upper"), { x: 4, y: -3 });
   });
 
-  test("拖曳中接近原位時出現提示影子，離開後消失", () => {
+  test("拖曳中不會出現提示影子", () => {
     const scene = newCakeScene();
     drag(scene, "sponge-upper", { x: 119, y: 101 }, FAR_AWAY);
 
     scene.beginDrag("sponge-upper", FAR_AWAY);
-    scene.dragTo({ x: 125, y: 105 });
-    const nearGhosts = scene.getRenderItems().filter((item) => item.ghost);
-    scene.dragTo(FAR_AWAY);
-    const farGhosts = scene.getRenderItems().filter((item) => item.ghost);
+    scene.dragTo({ x: 120, y: 102 });
 
-    assert.deepEqual(nearGhosts.map((item) => [item.step.id, item.offset]), [["sponge-upper", { x: 0, y: 0 }]]);
-    assert.equal(farGhosts.length, 0);
+    assert.equal(scene.getRenderItems().some((item) => item.ghost), false);
   });
 
-  test("離原位太遠就不吸附", () => {
+  test("剛好放回原位時，前後順序恢復成組好的樣子", () => {
     const scene = newCakeScene();
+    drag(scene, "sponge-upper", { x: 119, y: 101 }, FAR_AWAY);
 
-    const result = drag(scene, "sponge-upper", { x: 119, y: 101 }, { x: 119 + 60, y: 101 });
+    drag(scene, "sponge-upper", FAR_AWAY, { x: 119, y: 101 });
 
-    assert.equal(result.result, "taken-out");
-    assert.deepEqual(offsetOf(scene, "sponge-upper"), { x: 60, y: 0 });
+    assert.deepEqual(offsetOf(scene, "sponge-upper"), { x: 0, y: 0 });
+    assert.deepEqual(drawOrder(scene), cake.drawSteps.map((step) => step.id));
+    assert.equal(scene.isAssembled(), true);
   });
 });
 
@@ -125,17 +122,27 @@ describe("草莓拆解", () => {
     assert.deepEqual(offsetOf(scene, "strawberry-calyx"), { x: 150, y: -40 });
   });
 
-  test("把綠葉放回果肉附近會接回去，之後又能整顆一起拿", () => {
+  test("葉子放在果肉旁邊也停在放開的位置，不會被接回去", () => {
     const scene = newCakeScene();
     drag(scene, "strawberry-fruit", STRAWBERRY, { x: 214, y: 26 });
     drag(scene, "strawberry-calyx", { x: 230, y: 11 }, { x: 280, y: 11 });
 
-    const result = drag(scene, "strawberry-calyx", { x: 280, y: 11 }, { x: 235, y: 15 });
-    drag(scene, "strawberry-fruit", { x: 214, y: 26 }, { x: 114, y: 66 });
+    drag(scene, "strawberry-calyx", { x: 280, y: 11 }, { x: 235, y: 15 });
 
-    assert.equal(result.result, "attached");
+    assert.deepEqual(offsetOf(scene, "strawberry-calyx"), { x: 105, y: -36 });
+    assert.deepEqual(offsetOf(scene, "strawberry-fruit"), { x: 100, y: -40 });
+  });
+
+  test("葉子拔下後，拿果肉只會移動果肉", () => {
+    const scene = newCakeScene();
+    drag(scene, "strawberry-fruit", STRAWBERRY, { x: 214, y: 26 });
+    drag(scene, "strawberry-calyx", { x: 230, y: 11 }, { x: 280, y: 11 });
+
+    const result = drag(scene, "strawberry-fruit", { x: 214, y: 26 }, { x: 114, y: 66 });
+
+    assert.equal(result.label, "草莓");
     assert.deepEqual(offsetOf(scene, "strawberry-fruit"), { x: 0, y: 0 });
-    assert.deepEqual(offsetOf(scene, "strawberry-calyx"), { x: 0, y: 0 });
+    assert.deepEqual(offsetOf(scene, "strawberry-calyx"), { x: 150, y: -40 });
   });
 });
 
@@ -248,6 +255,15 @@ describe("拆開", () => {
 });
 
 describe("遊戲規則檢查", () => {
+  test("game.json 指定了不存在的材質時列出問題", () => {
+    const rules = { materials: { "sponge-lower": "jelly", ghost: "cream" } };
+
+    assert.throws(
+      () => createScene(cake, rules, game),
+      (error) => error.details.some((d) => d.includes("jelly")) && error.details.some((d) => d.includes("ghost")),
+    );
+  });
+
   test("game.json 引用不存在的零件或群組時，一次列出所有問題", () => {
     const rules = {
       labels: { ghost: "鬼" },

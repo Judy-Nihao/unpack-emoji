@@ -3,6 +3,7 @@
 import { cssToStage, fitViewport } from "./geometry.js";
 import { attachPointerInput } from "./input.js";
 import { createBrowserLoaders, loadCatalog, loadFood } from "./loader.js";
+import { createMotion } from "./motion.js";
 import { renderStage } from "./renderer.js";
 import { createScene } from "./scene.js";
 
@@ -26,19 +27,40 @@ const ctx = elements.canvas.getContext("2d");
 const loaders = createBrowserLoaders();
 const loadedFoods = new Map();
 
-const state = { game: null, entry: null, food: null, rules: null, scene: null, viewport: null, requestId: 0, frame: 0 };
+const state = { game: null, entry: null, food: null, rules: null, scene: null, motion: null, viewport: null, requestId: 0, frame: 0, lastTime: 0 };
+const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 const isInteractive = () => Boolean(state.scene && state.rules?.interactive);
 
+// 繪製清單加上手感：畫面上的位置、以抓取點為中心的變形、陰影。
+const renderItems = () =>
+  state.scene?.getRenderItems().map((item) => ({ ...item, ...state.motion.visualFor(item.step.objectId) }));
+
 const render = () => {
-  state.frame = 0;
   if (!state.food || !state.viewport) return;
-  renderStage(ctx, state.viewport, state.food, state.game.stage, state.scene?.getRenderItems());
+  renderStage(ctx, state.viewport, state.food, state.game.stage, renderItems());
 };
 
-// 同一個畫面更新週期只重繪一次；沒有變化時不排程。
-const scheduleRender = () => {
-  if (!state.frame) state.frame = requestAnimationFrame(render);
+// 動畫迴圈：拖曳中或還有零件沒停穩時才要求下一幀，停穩就停止重繪。
+// data-animating 讓檢查腳本知道畫面何時停穩。
+const tick = (now) => {
+  const elapsed = (now - state.lastTime) / 1000;
+  state.lastTime = now;
+  const active = state.motion ? state.motion.step(elapsed) : false;
+  render();
+  if (active || state.scene?.isDragging()) {
+    state.frame = requestAnimationFrame(tick);
+  } else {
+    state.frame = 0;
+    delete elements.canvas.dataset.animating;
+  }
+};
+
+const animate = () => {
+  if (state.frame) return;
+  elements.canvas.dataset.animating = "true";
+  state.lastTime = performance.now();
+  state.frame = requestAnimationFrame(tick);
 };
 
 const announce = (text) => {
@@ -94,8 +116,6 @@ const setPressed = (foodId) => {
 const DROP_MESSAGES = {
   "taken-out": (label) => `拿出了${label}`,
   moved: (label) => `移動了${label}`,
-  returned: (label) => `${label}放回去了`,
-  attached: (label) => `${label}接回去了`,
 };
 
 const input = attachPointerInput(elements.canvas, {
@@ -105,26 +125,30 @@ const input = attachPointerInput(elements.canvas, {
   },
   hitTest: (point) => state.scene.hitTest(point, state.food.masks),
   isEnabled: isInteractive,
-  onDragStart: (objectId, point) => {
-    const { label } = state.scene.beginDrag(objectId, point);
+  onDragStart: (objectId, point, time) => {
+    const { ids, label } = state.scene.beginDrag(objectId, point);
+    state.motion.pickUp(ids, objectId, point, time);
     announce(`拿起了${label}`);
-    scheduleRender();
+    animate();
   },
-  onDragMove: (point) => {
+  onDragMove: (point, time) => {
     state.scene.dragTo(point);
-    scheduleRender();
+    state.motion.dragMove(point, time);
+    animate();
   },
   onDragEnd: () => {
     const result = state.scene.endDrag();
+    state.motion.release();
     if (result && DROP_MESSAGES[result.result]) announce(DROP_MESSAGES[result.result](result.label));
     else if (result) announce("");
     updateControls();
-    scheduleRender();
+    animate();
   },
   onDragCancel: () => {
     state.scene?.cancelDrag();
+    state.motion?.release();
     announce("已取消，零件回到原處");
-    scheduleRender();
+    animate();
   },
 });
 
@@ -136,9 +160,12 @@ const runAction = (action) => {
     reset: () => state.scene.reset() && `${state.entry.name}組回去了`,
   };
   const message = messages[action]();
-  if (message) announce(message);
+  if (message) {
+    state.motion.layoutChanged();
+    announce(message);
+  }
   updateControls();
-  scheduleRender();
+  animate();
 };
 
 for (const [action, button] of Object.entries(elements.actions)) {
@@ -169,6 +196,12 @@ const selectFood = async (entry) => {
     state.food = food;
     state.rules = rules;
     state.scene = createScene(food.definition, rules, state.game);
+    state.motion = createMotion({
+      objectIds: food.definition.objects.map((object) => object.id),
+      getOffset: state.scene.getOffset,
+      materialOf: (objectId) => rules.materials?.[objectId] ?? "default",
+      reducedMotion: reducedMotionQuery.matches,
+    });
     announce(rules.hint ?? `${entry.name}已組好`);
     updateControls();
     render();
@@ -177,6 +210,7 @@ const selectFood = async (entry) => {
     if (requestId !== state.requestId) return;
     state.food = null;
     state.scene = null;
+    state.motion = null;
     updateControls();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, elements.canvas.width, elements.canvas.height);
@@ -223,6 +257,12 @@ const start = async () => {
     showError(error);
   }
 };
+
+// 系統的「減少動態效果」設定改變時立即套用：保留位置移動，不放大、傾斜或彈跳。
+reducedMotionQuery.addEventListener("change", (event) => {
+  state.motion?.setReducedMotion(event.matches);
+  animate();
+});
 
 updateControls();
 start();

@@ -5,9 +5,7 @@
     "foodOrigin": { "x": 96, "y": 96 }
   },
   "interaction": {
-    "snapRadius": 28,
     "hitAlphaThreshold": 32,
-    "ghostAlpha": 0.35,
     "historyLimit": 50
   },
   "foods": {
@@ -21,6 +19,14 @@
         "sponge-upper": "上層蛋糕",
         "cream-filling": "鮮奶油夾層",
         "sponge-lower": "下層蛋糕"
+      },
+      "materials": {
+        "strawberry-fruit": "strawberry",
+        "strawberry-calyx": "strawberry",
+        "top-back-frosting": "cream",
+        "sponge-upper": "sponge",
+        "cream-filling": "cream",
+        "sponge-lower": "sponge"
       },
       "groups": {
         "strawberry-topping": {

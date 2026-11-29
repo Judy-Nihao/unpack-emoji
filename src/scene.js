@@ -1,14 +1,15 @@
-// 場景狀態：每個物件的實際位置、前後順序、拖曳、吸附、復原與重設。
+// 場景狀態：每個物件的實際位置、前後順序、拖曳、復原與重設。
+// 不吸附：零件放在哪裡就停在哪裡（使用者決定，見 docs/PRODUCT_LOG.md）。
 // 不碰 DOM 與 Canvas。位置以「相對於組裝位置的位移」記錄，(0,0) 就是在原位。
 // 只有這個模組能改狀態；renderer 透過 getRenderItems 讀取。
 
 import { layerRect } from "./geometry.js";
 import { createHistory } from "./history.js";
 import { alphaAt } from "./loader.js";
+import { MATERIALS } from "./materials.js";
 
 const ORIGIN = Object.freeze({ x: 0, y: 0 });
 const samePoint = (a, b) => a.x === b.x && a.y === b.y;
-const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const insideRect = (point, rect) =>
   point.x >= rect.x && point.x < rect.x + rect.width && point.y >= rect.y && point.y < rect.y + rect.height;
@@ -21,6 +22,10 @@ const validateRules = (definition, rules) => {
     if (!objectIds.has(id)) errors.push(`labels 有不存在的零件：${id}`);
   for (const id of Object.keys(rules.exploded ?? {}))
     if (!objectIds.has(id)) errors.push(`exploded 有不存在的零件：${id}`);
+  for (const [id, material] of Object.entries(rules.materials ?? {})) {
+    if (!objectIds.has(id)) errors.push(`materials 有不存在的零件：${id}`);
+    if (!MATERIALS[material]) errors.push(`零件 ${id} 的材質不存在：${material}（可用：${Object.keys(MATERIALS).join("、")}）`);
+  }
   for (const [groupId, groupRule] of Object.entries(rules.groups ?? {})) {
     const group = definition.groups.find((g) => g.id === groupId);
     if (!group) {
@@ -85,44 +90,18 @@ export const createScene = (definition, rules, { stage, interaction }) => {
     return awayFromHome && pluckable.includes(objectId) ? [objectId] : group.objectIds;
   };
 
-  // 可以吸附的位置：原位；單獨拿著的群組成員，也可以接回其他成員所在的位置。
-  const findSnapTarget = () => {
-    const current = objects.get(drag.primaryId).offset;
-    const candidates = [{ offset: ORIGIN, kind: "returned" }];
-    const group = groupOf(drag.primaryId);
-    if (group && drag.ids.length === 1) {
-      for (const id of group.objectIds) {
-        if (id !== drag.primaryId) candidates.push({ offset: objects.get(id).offset, kind: "attached" });
-      }
-    }
-    const nearest = candidates
-      .map((candidate) => ({ ...candidate, distance: distance(current, candidate.offset) }))
-      .filter((candidate) => candidate.distance <= interaction.snapRadius)
-      .sort((a, b) => a.distance - b.distance)[0];
-    if (!nearest) return null;
-    // 接回的位置剛好是原位時，算是放回原位。
-    return { offset: nearest.offset, kind: samePoint(nearest.offset, ORIGIN) ? "returned" : nearest.kind };
-  };
-
-  // 繪製清單：照前後順序排好；拖曳接近可吸附位置時，加上半透明的提示影子。
-  const getRenderItems = () => {
-    const items = definition.drawSteps
+  // 繪製清單：照前後順序排好（layer 為 null 的照 manifest 順序，其餘依 layer 疊在上面）。
+  const getRenderItems = () =>
+    definition.drawSteps
       .map((step, index) => {
         const state = objects.get(step.objectId);
-        return { step, offset: state.offset, layer: state.layer, alpha: 1, ghost: false, index };
+        return { step, offset: state.offset, layer: state.layer, alpha: 1, index };
       })
       .sort((a, b) => (a.layer ?? -1) - (b.layer ?? -1) || a.index - b.index);
-    if (!drag?.snapTarget) return items;
-    const ghosts = items
-      .filter((item) => drag.ids.includes(item.step.objectId))
-      .map((item) => ({ ...item, offset: drag.snapTarget.offset, alpha: interaction.ghostAlpha, ghost: true }));
-    const firstDragged = items.findIndex((item) => drag.ids.includes(item.step.objectId));
-    return [...items.slice(0, firstDragged), ...ghosts, ...items.slice(firstDragged)];
-  };
 
   // 從最上層往下找第一個在該點不透明的零件。point 是食物座標。
   const hitTest = (point, masks) => {
-    const items = getRenderItems().filter((item) => !item.ghost);
+    const items = getRenderItems();
     for (let i = items.length - 1; i >= 0; i -= 1) {
       const { step, offset } = items[i];
       if (step.clipRect && !insideRect(point, step.clipRect)) continue;
@@ -142,7 +121,7 @@ export const createScene = (definition, rules, { stage, interaction }) => {
     const saved = snapshot();
     layerCounter += 1;
     for (const id of ids) objects.set(id, { ...objects.get(id), layer: layerCounter });
-    drag = { ids, primaryId: objectId, saved, startPoint: clampToStage(point), snapTarget: null };
+    drag = { ids, primaryId: objectId, saved, startPoint: clampToStage(point) };
     return { ids, label: labelFor(ids) };
   };
 
@@ -155,31 +134,28 @@ export const createScene = (definition, rules, { stage, interaction }) => {
       const start = drag.saved.get(id).offset;
       objects.set(id, { ...objects.get(id), offset: { x: start.x + dx, y: start.y + dy } });
     }
-    drag.snapTarget = findSnapTarget();
   };
 
-  // 放開：吸附或停在放開的位置。回傳結果給畫面顯示狀態文字。
+  // 放開：停在放開的位置。回傳結果給畫面顯示狀態文字。
   const endDrag = () => {
     if (!drag) return null;
-    const { ids, saved, snapTarget, primaryId } = drag;
+    const { ids, saved, primaryId } = drag;
     drag = null;
     const label = labelFor(ids);
     const startedHome = samePoint(saved.get(primaryId).offset, ORIGIN);
 
-    if (snapTarget) {
-      for (const id of ids) {
-        const state = objects.get(id);
-        objects.set(id, { offset: snapTarget.offset, layer: snapTarget.kind === "returned" ? null : state.layer });
-      }
+    // 剛好放回原位時，恢復 manifest 的前後順序，畫面和組好時一樣。
+    for (const id of ids) {
+      if (samePoint(objects.get(id).offset, ORIGIN)) objects.set(id, { ...objects.get(id), layer: null });
     }
-    // 位置沒有實際改變時（只點一下、或拿起又放回原處），恢復原本順序，不記入復原。
+    // 位置沒有實際改變時（只點一下），恢復原本順序，不記入復原。
     const moved = ids.some((id) => !samePoint(objects.get(id).offset, saved.get(id).offset));
     if (!moved) {
       restore(saved);
       return { ids, label, result: "unchanged" };
     }
     history.push(saved);
-    const result = snapTarget?.kind ?? (startedHome ? "taken-out" : "moved");
+    const result = startedHome ? "taken-out" : "moved";
     return { ids, label, result };
   };
 

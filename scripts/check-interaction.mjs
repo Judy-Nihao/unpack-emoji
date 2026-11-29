@@ -1,5 +1,5 @@
 // 用本機 Chrome（headless）模擬真實的滑鼠與觸控，走一遍蛋糕的拆裝流程。
-// 檢查使用者看得到的結果：狀態文字、按鈕可否按、畫面是否回到組好的樣子。
+// 檢查使用者看得到的結果：狀態文字、按鈕可否按、畫面是否回到組好的樣子、手感（拿起放大、放下停穩、不吸附）。
 // 用法：npm run check:interaction [截圖輸出資料夾]
 
 import { mkdir, writeFile } from "node:fs/promises";
@@ -8,6 +8,7 @@ import path from "node:path";
 import { launchBrowser, sleep, VIEWPORTS } from "./lib/cdp.mjs";
 
 const CAKE = "strawberry-shortcake";
+const CANVAS = `document.querySelector("[data-stage-canvas]")`;
 
 const main = async () => {
   const outDir = path.resolve(process.argv[2] ?? path.join(os.tmpdir(), "unpack-emoji-interaction-check"));
@@ -18,14 +19,15 @@ const main = async () => {
   let viewportName = "";
 
   const check = (ok, label, detail = "") => {
-    console.log(`  ${ok ? "✓" : "✗"} ${label}${!ok && detail ? `（${detail}）` : ""}`);
+    console.log(`  ${ok ? "✓" : "✗"} ${label}${detail ? `（${detail}）` : ""}`);
     if (!ok) failures.push(`${viewportName}：${label}`);
   };
   const status = () => evaluate(`document.querySelector("[data-status]").textContent`);
   const disabled = (action) => evaluate(`document.querySelector('[data-action="${action}"]').disabled`);
+
   // 讀取畫布像素時，先複製到另一張專門讀取的畫布。直接讀主畫布會讓 Chrome 改變之後的繪製方式，
   // 外輪廓的半透明邊緣跟著改變（2026-11-29 實測：直接讀約 4200 個像素不同，改讀複本後剩 94 個）。
-  const readCanvas = `(() => { const src = document.querySelector("[data-stage-canvas]");
+  const readCanvas = `(() => { const src = ${CANVAS};
     const copy = document.createElement("canvas"); copy.width = src.width; copy.height = src.height;
     const cctx = copy.getContext("2d", { willReadFrequently: true }); cctx.drawImage(src, 0, 0);
     return cctx.getImageData(0, 0, copy.width, copy.height).data; })()`;
@@ -38,24 +40,32 @@ const main = async () => {
       for (let i = 0; i < a.length; i += 4)
         if (Math.abs(a[i] - b[i]) > 16 || Math.abs(a[i + 1] - b[i + 1]) > 16 || Math.abs(a[i + 2] - b[i + 2]) > 16 || Math.abs(a[i + 3] - b[i + 3]) > 16) n += 1;
       return n; })()`);
-  // 容許畫布像素的 0.02%：剩下的繪製雜訊實測 94 個像素；零件位置真的不同時（例如葉子沒接回）差異上萬個像素。
+  // 容許畫布像素的 0.02%：剩下的繪製雜訊實測 94 個像素；零件位置真的不同時差異上萬個像素。
   const MAX_NOISE_RATIO = 0.0002;
   const looksAssembled = async () => {
     const n = await changedPixels("assembled");
-    const total = await evaluate(`(() => { const c = document.querySelector("[data-stage-canvas]"); return c.width * c.height; })()`);
+    const total = await evaluate(`${CANVAS}.width * ${CANVAS}.height`);
     const limit = Math.round(total * MAX_NOISE_RATIO);
-    return { ok: n <= limit, detail: `${n} 個像素不同，容許 ${limit}` };
+    return { ok: n <= limit, detail: n <= limit ? "" : `${n} 個像素不同，容許 ${limit}` };
   };
   const shot = async (name) => writeFile(path.join(outDir, `${viewportName}-${name}.png`), await screenshot());
   const waitFrame = () => evaluate(`new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))`);
+  const isAnimating = () => evaluate(`${CANVAS}.dataset.animating === "true"`);
+  // 等畫面停穩（main.js 在動畫迴圈結束時移除 data-animating），回傳等了幾毫秒。
+  const waitSettled = async (label) => {
+    const start = Date.now();
+    await waitFor(`${CANVAS}.dataset.animating !== "true"`, label);
+    const waited = Date.now() - start;
+    await waitFrame();
+    return waited;
+  };
 
   // 食物座標 → 頁面座標，用專案自己的 geometry 與 game.json 計算。
   const toClient = (point) =>
     evaluate(`(async () => {
       const { fitViewport, stageToCss } = await import("/src/geometry.js");
       const game = await (await fetch("/data/game.json")).json();
-      const canvas = document.querySelector("[data-stage-canvas]");
-      const rect = canvas.getBoundingClientRect();
+      const rect = ${CANVAS}.getBoundingClientRect();
       const viewport = fitViewport({ cssWidth: rect.width, cssHeight: rect.height, dpr: 1, stageWidth: game.stage.width, stageHeight: game.stage.height });
       const css = stageToCss(viewport, ${point.x} + game.stage.foodOrigin.x, ${point.y} + game.stage.foodOrigin.y);
       return { x: rect.left + css.x, y: rect.top + css.y };
@@ -84,7 +94,7 @@ const main = async () => {
 
   const add = (a, b) => ({ x: a.x + b.x, y: a.y + b.y });
 
-  // 依目前模擬的裝置，用滑鼠或觸控從 from 拖到 to（食物座標），中間經過幾個點。
+  // 依目前模擬的裝置，用滑鼠或觸控操作（頁面座標）。
   const pointer = {
     down: async (p, touch) =>
       touch
@@ -99,12 +109,14 @@ const main = async () => {
         ? send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] })
         : send("Input.dispatchMouseEvent", { type: "mouseReleased", x: p.x, y: p.y, button: "left", buttons: 0, clickCount: 1 }),
   };
-  const dragFood = async (from, to, touch, { release = true } = {}) => {
+  // 從 from 拖到 to（食物座標），中間經過幾個點，每點間隔 stepMs，讓手感模組量得到速度。
+  const dragFood = async (from, to, touch, { release = true, steps = 8, stepMs = 12 } = {}) => {
     const a = await toClient(from);
     const b = await toClient(to);
     await pointer.down(a, touch);
-    for (let i = 1; i <= 8; i += 1) {
-      await pointer.move({ x: a.x + ((b.x - a.x) * i) / 8, y: a.y + ((b.y - a.y) * i) / 8 }, touch);
+    for (let i = 1; i <= steps; i += 1) {
+      await pointer.move({ x: a.x + ((b.x - a.x) * i) / steps, y: a.y + ((b.y - a.y) * i) / steps }, touch);
+      await sleep(stepMs);
     }
     if (release) await pointer.up(b, touch);
     await waitFrame();
@@ -114,6 +126,13 @@ const main = async () => {
     await evaluate(`document.querySelector('[data-action="${action}"]').click()`);
     await waitFrame();
   };
+  const selectFood = async (id, readyText) => {
+    await evaluate(`document.querySelector('[data-food-id="${id}"]').click()`);
+    await waitFor(`document.querySelector("[data-status]").textContent.startsWith(${JSON.stringify(readyText)})`, id);
+    await waitSettled(id);
+  };
+  const setReducedMotion = (on) =>
+    send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: on ? "reduce" : "no-preference" }] });
 
   try {
     for (const viewport of [VIEWPORTS.desktop, VIEWPORTS.mobile]) {
@@ -122,80 +141,121 @@ const main = async () => {
       console.log(`${viewport.name}（${touch ? "觸控" : "滑鼠"}）`);
       await send("Emulation.setDeviceMetricsOverride", viewport);
       await send("Emulation.setTouchEmulationEnabled", touch ? { enabled: true, maxTouchPoints: 1 } : { enabled: false });
+      await setReducedMotion(false);
       await send("Page.navigate", { url: browser.url });
       await waitFor(`document.querySelector("[data-status]")?.textContent === "試著拿起草莓"`, "蛋糕載入");
-      await waitFrame();
 
       // 先算好要點的位置，再記錄組好的畫面。
       const fruit = await opaquePoint("strawberry-fruit");
       const calyx = await opaquePoint("strawberry-calyx");
       const sponge = await opaquePoint("sponge-lower");
-      await waitFrame();
+      await waitSettled("初始畫面");
       await remember("assembled");
       check(await disabled("undo"), "一開始「復原」不能按");
       check(await disabled("reset"), "一開始「重設」不能按");
       check(!(await disabled("explode")), "一開始「拆開」可以按");
+      check(!(await isAnimating()), "靜止時不重繪");
 
       // 透明處：在奶油外層的正方形範圍內，但該處沒有圖案。
       await dragFood({ x: 20, y: 20 }, { x: 120, y: 120 }, touch);
       check((await status()) === "試著拿起草莓" && (await looksAssembled()).ok, "拖透明處不會拿起任何零件");
 
+      // 拿起手感：按住不動，零件放大並浮起陰影；放開後彈回原樣。
+      const fruitClient = await toClient(fruit);
+      await pointer.down(fruitClient, touch);
+      await sleep(250);
+      await waitFrame();
+      const heldDiff = await changedPixels("assembled");
+      await shot("1-held");
+      await pointer.up(fruitClient, touch);
+      const settleAfterTap = await waitSettled("點一下後停穩");
+      check(heldDiff > 2000, "按住時零件放大並浮起陰影", `${heldDiff} 個像素不同`);
+      let view = await looksAssembled();
+      check(view.ok && (await disabled("undo")), "點一下沒移動：彈回原樣，不記入復原", view.detail);
+      check(settleAfterTap <= 700, "點一下後很快停穩", `${settleAfterTap}ms`);
+
+      // 拖曳中：快速移動時截圖（傾斜、拉長、陰影），放開後停穩。
       const moveOut = { x: 150, y: -40 };
-      await dragFood(fruit, add(fruit, moveOut), touch);
+      const fruitOut = await dragFood(fruit, add(fruit, moveOut), touch, { release: false, steps: 6, stepMs: 8 });
+      await shot("2-dragging");
+      await pointer.up(fruitOut, touch);
+      const settleAfterDrop = await waitSettled("放下草莓後停穩");
       check((await status()) === "拿出了整顆草莓", "拿出整顆草莓", await status());
+      check(settleAfterDrop <= 700, "放下後很快停穩", `${settleAfterDrop}ms`);
       check(!(await disabled("undo")) && !(await disabled("reset")), "拿出後可以復原、重設");
-      await shot("1-strawberry-out");
+      await shot("3-strawberry-out");
 
       const pluck = { x: -40, y: 50 };
       await dragFood(add(calyx, moveOut), add(add(calyx, moveOut), pluck), touch);
+      await waitSettled("拔葉子");
       check((await status()) === "移動了草莓葉", "草莓拿出後可以單獨拔下葉子", await status());
-      await shot("2-calyx-plucked");
 
-      await dragFood(add(add(calyx, moveOut), pluck), add(calyx, add(moveOut, { x: 4, y: -3 })), touch);
-      check((await status()) === "草莓葉接回去了", "葉子放回果肉附近會接回去", await status());
+      // 不吸附：葉子放在果肉旁邊、蛋糕放在原位旁邊，都停在放開的位置。
+      await dragFood(add(add(calyx, moveOut), pluck), add(calyx, add(moveOut, { x: 6, y: -4 })), touch);
+      await waitSettled("葉子放在果肉旁");
+      check((await status()) === "移動了草莓葉", "葉子放在果肉旁邊不會被接回去", await status());
 
-      await dragFood(add(fruit, moveOut), add(fruit, { x: 9, y: 7 }), touch);
-      check((await status()) === "整顆草莓放回去了", "草莓放回蛋糕附近會吸回原位", await status());
-      let view = await looksAssembled();
-      check(view.ok, "放回後畫面和一開始相同", view.detail);
+      await clickAction("reset");
+      await waitSettled("重設");
+      view = await looksAssembled();
+      check(view.ok && (await disabled("reset")), "按「重設」組回去，「重設」變成不能按", view.detail);
 
+      await dragFood(sponge, add(sponge, { x: 7, y: 5 }), touch);
+      await waitSettled("蛋糕放在原位旁");
+      const nearHome = await changedPixels("assembled");
+      const nearHomeStatus = await status();
+      check(
+        nearHomeStatus.startsWith("拿出了") && !(await disabled("reset")) && nearHome > 300,
+        "放在原位旁邊不會被吸回原位",
+        `${nearHomeStatus}，${nearHome} 個像素不同`,
+      );
+      await clickAction("reset");
+      await waitSettled("重設");
+
+      // 拆開：零件以動畫飛過去；復原後回到組好的樣子。
       await clickAction("explode");
-      check((await status()).startsWith("拆開了"), "按「拆開」", await status());
-      await shot("3-exploded");
+      const flying = await isAnimating();
+      await waitSettled("拆開");
+      check((await status()).startsWith("拆開了") && flying, "按「拆開」，零件以動畫移過去", await status());
+      await shot("4-exploded");
       await clickAction("undo");
+      await waitSettled("復原");
       view = await looksAssembled();
       check(view.ok, "拆開後按「復原」回到組好的樣子", view.detail);
 
-      await clickAction("explode");
-      await clickAction("reset");
-      view = await looksAssembled();
-      check(view.ok && (await disabled("reset")), "拆開後按「重設」組回去，「重設」變成不能按", view.detail);
-
-      const held = await dragFood(sponge, add(sponge, { x: 120, y: 80 }), touch, { release: false });
+      // 取消：拖曳中按 Esc，零件回到原處，放開後也不會再移動。
+      const holding = await dragFood(sponge, add(sponge, { x: 120, y: 80 }), touch, { release: false });
       await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
       await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
-      await waitFrame();
+      await waitSettled("取消");
       const afterCancel = await looksAssembled();
-      await pointer.up(held, touch);
-      await waitFrame();
+      await pointer.up(holding, touch);
+      await waitSettled("放開");
       const afterRelease = await looksAssembled();
-      check(afterCancel.ok && afterRelease.ok, "拖曳中按 Esc 取消，零件回到原處，放開後也不會再移動", `${afterCancel.detail}／${afterRelease.detail}`);
+      check(afterCancel.ok && afterRelease.ok, "拖曳中按 Esc 取消，零件回到原處，放開後也不會再移動", [afterCancel.detail, afterRelease.detail].filter(Boolean).join("／"));
       check((await status()) === "已取消，零件回到原處", "取消後顯示提示文字", await status());
 
-      await evaluate(`document.querySelector('[data-food-id="bubble-tea"]').click()`);
-      await waitFor(`document.querySelector("[data-status]").textContent.startsWith("珍珠奶茶")`, "切換奶茶");
-      await waitFrame();
+      // 減少動態效果：沒有彈跳，放開後立刻停止動畫，仍然可以拖曳。
+      await setReducedMotion(true);
+      await waitSettled("切換減少動態效果");
+      await dragFood(sponge, add(sponge, { x: 100, y: 60 }), touch);
+      const reducedSettle = await waitSettled("減少動態效果時放下");
+      const reducedStatus = await status();
+      check(reducedStatus.startsWith("拿出了") && reducedSettle <= 150, "減少動態效果時仍可拖曳，放開後立刻停住", `${reducedStatus}，${reducedSettle}ms`);
+      await clickAction("reset");
+      await waitSettled("重設");
+      await setReducedMotion(false);
+
+      // 奶茶目前不能拖。
+      await selectFood("bubble-tea", "珍珠奶茶");
       await remember("tea");
       await dragFood({ x: 128, y: 150 }, { x: 250, y: 150 }, touch);
       check((await changedPixels("tea")) === 0, "奶茶目前不能拖曳");
       check((await disabled("explode")) && (await disabled("undo")) && (await disabled("reset")), "奶茶的按鈕都不能按");
 
-      await evaluate(`document.querySelector('[data-food-id="${CAKE}"]').click()`);
-      await waitFor(`document.querySelector("[data-status]").textContent === "試著拿起草莓"`, "切回蛋糕");
-      await waitFrame();
+      await selectFood(CAKE, "試著拿起草莓");
       view = await looksAssembled();
       check(view.ok, "切回蛋糕時是組好的新狀態", view.detail);
-      await sleep(50);
     }
   } finally {
     await browser.close();
