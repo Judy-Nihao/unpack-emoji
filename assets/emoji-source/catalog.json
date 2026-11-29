@@ -1,0 +1,14 @@
+{
+  "foods": [
+    {
+      "id": "strawberry-shortcake",
+      "name": "草莓鮮奶油蛋糕",
+      "manifest": "./strawberry-shortcake/manifest.json"
+    },
+    {
+      "id": "bubble-tea",
+      "name": "珍珠奶茶",
+      "manifest": "./bubble-tea/manifest.json"
+    }
+  ]
+}

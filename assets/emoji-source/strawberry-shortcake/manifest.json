@@ -1,0 +1,195 @@
+{
+  "schemaVersion": "1.0",
+  "id": "strawberry-shortcake",
+  "canvas": {
+    "width": 256,
+    "height": 256,
+    "colorMode": "RGBA",
+    "background": "transparent"
+  },
+  "master": "master.png",
+  "coordinateSystem": "pixels; origin top-left; x,y are center of the entire 256px asset canvas; uniform scale; ascending zIndex; source-over",
+  "assets": [
+    {
+      "id": "strawberry-fruit",
+      "src": "assets/strawberry-fruit.png",
+      "bounds": {
+        "left": 12,
+        "top": 21,
+        "width": 232,
+        "height": 214
+      },
+      "draggable": true,
+      "replaceable": true,
+      "animatable": false
+    },
+    {
+      "id": "strawberry-calyx",
+      "src": "assets/strawberry-calyx.png",
+      "bounds": {
+        "left": 20,
+        "top": 12,
+        "width": 215,
+        "height": 232
+      },
+      "draggable": true,
+      "replaceable": true,
+      "animatable": false
+    },
+    {
+      "id": "top-back-frosting",
+      "src": "assets/top-back-frosting.png",
+      "bounds": {
+        "left": 12,
+        "top": 39,
+        "width": 232,
+        "height": 177
+      },
+      "draggable": true,
+      "replaceable": true,
+      "animatable": false
+    },
+    {
+      "id": "sponge-upper",
+      "src": "assets/sponge-upper.png",
+      "bounds": {
+        "left": 12,
+        "top": 61,
+        "width": 232,
+        "height": 133
+      },
+      "draggable": true,
+      "replaceable": true,
+      "animatable": false
+    },
+    {
+      "id": "cream-filling",
+      "src": "assets/cream-filling.png",
+      "bounds": {
+        "left": 12,
+        "top": 46,
+        "width": 232,
+        "height": 164
+      },
+      "draggable": true,
+      "replaceable": true,
+      "animatable": false
+    },
+    {
+      "id": "sponge-lower",
+      "src": "assets/sponge-lower.png",
+      "bounds": {
+        "left": 12,
+        "top": 39,
+        "width": 232,
+        "height": 177
+      },
+      "draggable": true,
+      "replaceable": true,
+      "animatable": false
+    }
+  ],
+  "layers": [
+    {
+      "id": "sponge-lower",
+      "assetId": "sponge-lower",
+      "x": 118,
+      "y": 156,
+      "scale": 0.8189655172413793,
+      "zIndex": 0,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotation": 0,
+      "opacity": 1
+    },
+    {
+      "id": "cream-filling",
+      "assetId": "cream-filling",
+      "x": 121,
+      "y": 128,
+      "scale": 0.8620689655172413,
+      "zIndex": 10,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotation": 0,
+      "opacity": 1
+    },
+    {
+      "id": "sponge-upper",
+      "assetId": "sponge-upper",
+      "x": 119,
+      "y": 101,
+      "scale": 0.8362068965517241,
+      "zIndex": 20,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotation": 0,
+      "opacity": 1
+    },
+    {
+      "id": "top-back-frosting",
+      "assetId": "top-back-frosting",
+      "x": 129,
+      "y": 126,
+      "scale": 0.9181034482758621,
+      "zIndex": 30,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotation": 0,
+      "opacity": 1
+    },
+    {
+      "id": "strawberry-fruit",
+      "assetId": "strawberry-fruit",
+      "x": 114,
+      "y": 66,
+      "scale": 0.24568965517241378,
+      "zIndex": 40,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotation": 0,
+      "opacity": 1
+    },
+    {
+      "id": "strawberry-calyx",
+      "assetId": "strawberry-calyx",
+      "x": 130,
+      "y": 51,
+      "scale": 0.17674418604651163,
+      "zIndex": 50,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotation": 0,
+      "opacity": 1
+    }
+  ],
+  "groups": [
+    {
+      "id": "strawberry-topping",
+      "children": [
+        "strawberry-fruit",
+        "strawberry-calyx"
+      ],
+      "draggable": true
+    }
+  ],
+  "notes": [
+    "Six complete independently movable components.",
+    "Hidden surfaces and occluded geometry are generated estimates.",
+    "The two sponge layers are separate assets with independent textures.",
+    "The master is independently generated and is not replaced by the reassembly.",
+    "Moving the whole strawberry should move fruit and calyx together."
+  ]
+}

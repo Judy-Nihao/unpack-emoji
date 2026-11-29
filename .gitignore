@@ -1,0 +1,17 @@
+# 只有根目錄 README.md 進 Git，其他 Markdown 與 docs/ 留在本機
+*.md
+!/README.md
+/docs/
+
+# 環境變數與憑證
+.env
+.env.*
+!.env.example
+
+# 系統與工具
+.DS_Store
+node_modules/
+.vercel/
+
+# 匯入腳本的暫存資料夾
+*.importing/

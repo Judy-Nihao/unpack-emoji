@@ -1,0 +1,415 @@
+{
+  "schemaVersion": "1.0",
+  "id": "bubble-tea",
+  "canvas": {
+    "width": 256,
+    "height": 256,
+    "colorMode": "RGBA",
+    "background": "transparent"
+  },
+  "master": "master.png",
+  "coordinateSystem": "pixels; origin top-left; x,y are center of entire 256px asset canvas; uniform scale; ascending zIndex; source-over",
+  "assets": [
+    {
+      "id": "straw",
+      "src": "assets/straw.png",
+      "bounds": {
+        "left": 108,
+        "top": 12,
+        "width": 39,
+        "height": 232
+      },
+      "draggable": true,
+      "replaceable": true,
+      "animatable": true
+    },
+    {
+      "id": "lid",
+      "src": "assets/lid.png",
+      "bounds": {
+        "left": 12,
+        "top": 89,
+        "width": 232,
+        "height": 77
+      },
+      "draggable": true,
+      "replaceable": true,
+      "animatable": false
+    },
+    {
+      "id": "cup",
+      "src": "assets/cup.png",
+      "bounds": {
+        "left": 51,
+        "top": 12,
+        "width": 153,
+        "height": 232
+      },
+      "draggable": true,
+      "replaceable": true,
+      "animatable": false
+    },
+    {
+      "id": "milk-tea",
+      "src": "assets/milk-tea.png",
+      "bounds": {
+        "left": 56,
+        "top": 12,
+        "width": 144,
+        "height": 232
+      },
+      "draggable": true,
+      "replaceable": true,
+      "animatable": false
+    },
+    {
+      "id": "pearl-01",
+      "src": "assets/pearl-01.png",
+      "bounds": {
+        "left": 12,
+        "top": 15,
+        "width": 232,
+        "height": 225
+      },
+      "draggable": true,
+      "replaceable": true,
+      "animatable": true
+    },
+    {
+      "id": "pearl-02",
+      "src": "assets/pearl-02.png",
+      "bounds": {
+        "left": 12,
+        "top": 21,
+        "width": 232,
+        "height": 213
+      },
+      "draggable": true,
+      "replaceable": true,
+      "animatable": true
+    },
+    {
+      "id": "pearl-03",
+      "src": "assets/pearl-03.png",
+      "bounds": {
+        "left": 34,
+        "top": 12,
+        "width": 188,
+        "height": 232
+      },
+      "draggable": true,
+      "replaceable": true,
+      "animatable": true
+    }
+  ],
+  "layers": [
+    {
+      "id": "straw",
+      "assetId": "straw",
+      "x": 123,
+      "y": 120,
+      "scale": 1,
+      "zIndex": 0,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotation": 0,
+      "opacity": 1
+    },
+    {
+      "id": "milk-tea",
+      "assetId": "milk-tea",
+      "x": 128,
+      "y": 147,
+      "scale": 0.8472222222222222,
+      "zIndex": 10,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotation": 0,
+      "opacity": 1
+    },
+    {
+      "id": "pearl-instance-01",
+      "assetId": "pearl-03",
+      "x": 86,
+      "y": 176,
+      "scale": 0.04741379310344827,
+      "zIndex": 20,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotation": 0,
+      "opacity": 0.86
+    },
+    {
+      "id": "pearl-instance-02",
+      "assetId": "pearl-01",
+      "x": 98,
+      "y": 184,
+      "scale": 0.07555555555555556,
+      "zIndex": 21,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotation": 0,
+      "opacity": 0.86
+    },
+    {
+      "id": "pearl-instance-03",
+      "assetId": "pearl-02",
+      "x": 159,
+      "y": 188,
+      "scale": 0.07981220657276995,
+      "zIndex": 22,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotation": 0,
+      "opacity": 0.86
+    },
+    {
+      "id": "pearl-instance-04",
+      "assetId": "pearl-03",
+      "x": 89,
+      "y": 196,
+      "scale": 0.05172413793103448,
+      "zIndex": 23,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotation": 0,
+      "opacity": 0.86
+    },
+    {
+      "id": "pearl-instance-05",
+      "assetId": "pearl-01",
+      "x": 112,
+      "y": 202,
+      "scale": 0.08,
+      "zIndex": 24,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotation": 0,
+      "opacity": 0.86
+    },
+    {
+      "id": "pearl-instance-06",
+      "assetId": "pearl-01",
+      "x": 130,
+      "y": 194,
+      "scale": 0.08888888888888889,
+      "zIndex": 25,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotation": 0,
+      "opacity": 0.86
+    },
+    {
+      "id": "pearl-instance-07",
+      "assetId": "pearl-02",
+      "x": 147,
+      "y": 208,
+      "scale": 0.0892018779342723,
+      "zIndex": 26,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotation": 0,
+      "opacity": 0.86
+    },
+    {
+      "id": "pearl-instance-08",
+      "assetId": "pearl-03",
+      "x": 169,
+      "y": 199,
+      "scale": 0.05172413793103448,
+      "zIndex": 27,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotation": 0,
+      "opacity": 0.86
+    },
+    {
+      "id": "pearl-instance-09",
+      "assetId": "pearl-03",
+      "x": 89,
+      "y": 210,
+      "scale": 0.034482758620689655,
+      "zIndex": 28,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotation": 0,
+      "opacity": 0.86
+    },
+    {
+      "id": "pearl-instance-10",
+      "assetId": "pearl-01",
+      "x": 99,
+      "y": 216,
+      "scale": 0.07111111111111111,
+      "zIndex": 29,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotation": 0,
+      "opacity": 0.86
+    },
+    {
+      "id": "pearl-instance-11",
+      "assetId": "pearl-01",
+      "x": 129,
+      "y": 221,
+      "scale": 0.08888888888888889,
+      "zIndex": 30,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotation": 0,
+      "opacity": 0.86
+    },
+    {
+      "id": "pearl-instance-12",
+      "assetId": "pearl-02",
+      "x": 158,
+      "y": 216,
+      "scale": 0.07042253521126761,
+      "zIndex": 31,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotation": 0,
+      "opacity": 0.86
+    },
+    {
+      "id": "pearl-instance-13",
+      "assetId": "pearl-03",
+      "x": 94,
+      "y": 228,
+      "scale": 0.05603448275862069,
+      "zIndex": 32,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotation": 0,
+      "opacity": 0.86
+    },
+    {
+      "id": "pearl-instance-14",
+      "assetId": "pearl-01",
+      "x": 112,
+      "y": 237,
+      "scale": 0.08444444444444445,
+      "zIndex": 33,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotation": 0,
+      "opacity": 0.86
+    },
+    {
+      "id": "pearl-instance-15",
+      "assetId": "pearl-02",
+      "x": 143,
+      "y": 235,
+      "scale": 0.09389671361502347,
+      "zIndex": 34,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotation": 0,
+      "opacity": 0.86
+    },
+    {
+      "id": "pearl-instance-16",
+      "assetId": "pearl-03",
+      "x": 160,
+      "y": 229,
+      "scale": 0.05603448275862069,
+      "zIndex": 35,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotation": 0,
+      "opacity": 0.86
+    },
+    {
+      "id": "cup",
+      "assetId": "cup",
+      "x": 128,
+      "y": 156,
+      "scale": 0.8103448275862069,
+      "zIndex": 50,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotation": 0,
+      "opacity": 0.23
+    },
+    {
+      "id": "lid",
+      "assetId": "lid",
+      "x": 128,
+      "y": 67,
+      "scale": 0.5862068965517241,
+      "zIndex": 60,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotation": 0,
+      "opacity": 1
+    },
+    {
+      "id": "straw-upper-render-pass",
+      "assetId": "straw",
+      "x": 123,
+      "y": 120,
+      "scale": 1,
+      "zIndex": 70,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotation": 0,
+      "opacity": 1,
+      "logicalObjectId": "straw",
+      "clipRect": {
+        "x": 0,
+        "y": 0,
+        "width": 256,
+        "height": 64
+      },
+      "draggable": false
+    }
+  ],
+  "notes": [
+    "Three complete pearl variants are instanced 16 times.",
+    "AI-generated occluded geometry is inferred, not observed.",
+    "Master is independently generated and is not replaced with the reassembly.",
+    "Transparent cup and lid use ordinary alpha compositing; physical refraction is not simulated."
+  ]
+}
