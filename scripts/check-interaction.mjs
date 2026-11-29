@@ -277,8 +277,12 @@ const main = async () => {
         "按「存成圖片」下載一張 PNG",
         downloaded ? `${downloaded}，${size?.width}×${size?.height}` : "沒有下載",
       );
+      const exportLabel = await evaluate(`[...document.querySelectorAll('[data-action="export"] [data-export-label]')].find((el) => el.getBoundingClientRect().width > 0)?.textContent`);
+      check(exportLabel === "已存好", "存好後按鈕短暫顯示「已存好」", String(exportLabel));
+      // 存好時整份食物會彈一下，等它停穩再比對。
+      await waitSettled("存成圖片後的彈跳");
       view = await looksAssembled();
-      check(view.ok, "存成圖片不影響畫面", view.detail);
+      check(view.ok, "存成圖片不影響畫面（彈一下後回到原樣）", view.detail);
 
       // 取消：拖曳中按 Esc，零件回到原處，放開後也不會再移動。
       const holding = await dragFood(sponge, add(sponge, { x: 120, y: 80 }), touch, { release: false });

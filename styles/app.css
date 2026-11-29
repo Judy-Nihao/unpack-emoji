@@ -166,6 +166,14 @@
     display: none;
   }
 
+  /* 存成圖片完成後：按鈕短暫變成打勾＋「已存好」（main.js 設定 data-state="done"）。 */
+  [data-action="export"]:not([data-state="done"]) [data-export-icon="done"],
+  [data-action="export"]:not([data-state="done"]) [data-export-label="done"],
+  [data-action="export"][data-state="done"] [data-export-icon="idle"],
+  [data-action="export"][data-state="done"] [data-export-label="idle"] {
+    display: none;
+  }
+
   /* 停用的工具列按鈕：文字改成淡色，和可按的按鈕明顯不同（shadcn 只降透明度，在白底上太像）。 */
   .stage-column .toolbar .btn:disabled {
     color: var(--muted-foreground);

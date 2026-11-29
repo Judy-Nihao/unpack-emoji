@@ -121,22 +121,27 @@ const dismissHint = () => {
   }
 };
 
-// 讓提示指到的零件自己彈一下（拿起再放下的手感），示範「這可以拿起來」。減少動態效果時不做。
-const nudge = (objectId) => {
+// 讓一組零件自己彈一下（拿起再放下的手感，以它們的中心為準）。減少動態效果時不做；使用者正在拖曳時跳過。
+const bounce = (ids, primaryId, delay) => {
   if (!state.scene || reducedMotionQuery.matches) return;
   const scene = state.scene;
   setTimeout(() => {
     if (state.scene !== scene || scene.isDragging()) return;
-    const ids = scene.idsFor(objectId);
     const center = scene.centerOf(ids);
-    state.motion.pickUp(ids, objectId, center, center);
+    state.motion.pickUp(ids, primaryId, center, center);
     animate();
     setTimeout(() => {
       if (state.scene !== scene || scene.isDragging()) return;
       state.motion.release();
       animate();
     }, NUDGE_HOLD_MS);
-  }, NUDGE_DELAY_MS);
+  }, delay);
+};
+
+// 拖曳提示：提示指到的零件（例如整顆草莓）彈一下，示範「這可以拿起來」。
+const nudge = (objectId) => {
+  if (!state.scene) return;
+  bounce(state.scene.idsFor(objectId), objectId, NUDGE_DELAY_MS);
 };
 
 elements.hintClose.addEventListener("click", dismissHint);
@@ -321,11 +326,21 @@ const input = attachPointerInput(elements.canvas, {
   },
 });
 
+// 存好圖片的收尾：整份食物一起彈一下（像端上桌），按鈕短暫變成打勾＋「已存好」。
+const EXPORT_DONE_MS = 1600;
+let exportDoneTimer = 0;
+
 const exportImage = async () => {
   if (!state.scene) return;
   try {
     await downloadPng(state.food, state.scene.getRenderItems());
     announce("已存成圖片");
+    const button = elements.actions.export;
+    button.dataset.state = "done";
+    clearTimeout(exportDoneTimer);
+    exportDoneTimer = setTimeout(() => delete button.dataset.state, EXPORT_DONE_MS);
+    const ids = state.food.definition.objects.map((object) => object.id);
+    bounce(ids, state.rules?.nudge ?? ids[0], 0);
   } catch (error) {
     showError(error);
   }
@@ -343,6 +358,8 @@ const runAction = (action) => {
     reset: () => state.scene.reset() && `${state.entry.name}組回去了`,
   };
   const message = messages[action]();
+  // 按「拆開」代表已經開始玩了，拖曳提示一起收掉。
+  if (action === "explode") dismissHint();
   if (message) {
     state.motion.layoutChanged();
     announce(message);
