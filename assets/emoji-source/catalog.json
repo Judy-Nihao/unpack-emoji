@@ -6,9 +6,9 @@
       "manifest": "./strawberry-shortcake/manifest.json"
     },
     {
-      "id": "bubble-tea",
-      "name": "珍珠奶茶",
-      "manifest": "./bubble-tea/manifest.json"
+      "id": "cooking",
+      "name": "平底鍋煎蛋",
+      "manifest": "./cooking/manifest.json"
     },
     {
       "id": "pancakes",

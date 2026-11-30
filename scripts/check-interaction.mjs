@@ -416,13 +416,20 @@ const main = async () => {
       await waitSettled("重設");
       await setReducedMotion(false);
 
-      // 奶茶目前不能拖。
-      await selectFood("bubble-tea", "珍珠奶茶");
-      await remember("tea");
-      await dragFood({ x: 128, y: 150 }, { x: 250, y: 150 }, touch);
-      check((await changedPixels("tea")) === 0, "奶茶目前不能拖曳");
-      check(((await hintText()) ?? "").startsWith("珍珠奶茶的拆解還在製作中"), "奶茶在料理區說明為什麼不能拖", String(await hintText()));
-      check((await disabled("explode")) && (await disabled("undo")) && (await disabled("reset")), "奶茶的按鈕都不能按");
+      // 煎蛋（2026-11-30 取代菜單上的奶茶）：蛋白、蛋黃一起拿出鍋，拿出來後可以單獨拿起蛋黃。
+      // 座標是食物座標：蛋在 (107,101) 附近（素材包 manifest 的 egg-white、egg-yolk 位置）。
+      await selectFood("cooking", "試著拿起煎蛋");
+      await remember("egg");
+      await dragFood({ x: 107, y: 101 }, { x: 257, y: 71 }, touch);
+      check((await status()) === "拿出了整顆煎蛋", "按住蛋時整顆煎蛋一起拿出鍋", await status());
+      check((await changedPixels("egg")) > 0, "拿出煎蛋後畫面有改變");
+      await dragFood({ x: 256, y: 75 }, { x: 256, y: 185 }, touch);
+      check((await status()) === "移動了蛋黃", "煎蛋拿出鍋後，蛋黃可以單獨拿起", await status());
+      await clickAction("reset");
+      await waitSettled("煎蛋重設");
+      const eggDiff = await changedPixels("egg");
+      const eggLimit = Math.round((await evaluate(`${CANVAS}.width * ${CANVAS}.height`)) * MAX_NOISE_RATIO);
+      check(eggDiff <= eggLimit, "煎蛋組回原樣後和剛選時一樣", `${eggDiff} 個像素不同，容許 ${eggLimit}`);
 
       await selectFood(CAKE, "試著拿起草莓");
       view = await looksAssembled();

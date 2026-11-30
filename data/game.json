@@ -44,9 +44,31 @@
         "sponge-lower": { "x": 10, "y": 90 }
       }
     },
-    "bubble-tea": {
-      "interactive": false,
-      "hint": "珍珠奶茶的拆解還在製作中，先試試蛋糕"
+    "cooking": {
+      "interactive": true,
+      "hint": "試著拿起煎蛋",
+      "nudge": "egg-white",
+      "labels": {
+        "frying-pan": "平底鍋",
+        "egg-white": "蛋白",
+        "egg-yolk": "蛋黃"
+      },
+      "materials": {
+        "frying-pan": "default",
+        "egg-white": "cream",
+        "egg-yolk": "cream"
+      },
+      "groups": {
+        "fried-egg": {
+          "label": "整顆煎蛋",
+          "pluckable": ["egg-yolk"]
+        }
+      },
+      "exploded": {
+        "frying-pan": { "x": 0, "y": 0 },
+        "egg-white": { "x": 170, "y": -30 },
+        "egg-yolk": { "x": 190, "y": -110 }
+      }
     },
     "pancakes": {
       "interactive": true,

@@ -29,11 +29,17 @@ const fakeImages = ({ failingFiles = [] } = {}) => {
   };
 };
 
-const loadDefinition = async (id) => {
+// 珍珠奶茶的素材還在專案裡，但拆解未完成、不在 catalog 中（2026-11-30 換成煎蛋）；
+// 仍用它測吸管兩次繪製、clipRect、半透明這些特殊配置，所以 catalog 找不到時直接組出項目。
+const entryFor = async (id) => {
   const catalog = await loadCatalog(CATALOG_URL, { fetchJson: fakeFetchJson() });
-  const entry = catalog.find((food) => food.id === id);
-  return buildFoodDefinition(await readJson(`${id}/manifest.json`), entry);
+  return (
+    catalog.find((food) => food.id === id) ??
+    { id, name: { "bubble-tea": "珍珠奶茶" }[id] ?? id, manifestUrl: new URL(`${id}/manifest.json`, CATALOG_URL).href }
+  );
 };
+
+const loadDefinition = async (id) => buildFoodDefinition(await readJson(`${id}/manifest.json`), await entryFor(id));
 
 describe("loadCatalog", () => {
   test("manifest 路徑相對於 catalog 的網址解析", async () => {
@@ -42,7 +48,7 @@ describe("loadCatalog", () => {
     // 不寫死食物數量：匯入新食物後 catalog 會變長，這裡只驗證網址解析。
     assert.deepEqual(catalog.slice(0, 2).map((food) => [food.id, food.name]), [
       ["strawberry-shortcake", "草莓鮮奶油蛋糕"],
-      ["bubble-tea", "珍珠奶茶"],
+      ["cooking", "平底鍋煎蛋"],
     ]);
     for (const food of catalog) {
       assert.equal(food.manifestUrl, `http://localhost:5173/assets/emoji-source/${food.id}/manifest.json`);
@@ -144,10 +150,9 @@ describe("buildFoodDefinition：配置錯誤", () => {
 
 describe("loadFood", () => {
   test("每張圖片只載入一次，並建立透明像素點擊資料", async () => {
-    const catalog = await loadCatalog(CATALOG_URL, { fetchJson: fakeFetchJson() });
     const images = fakeImages();
 
-    const food = await loadFood(catalog.find((f) => f.id === "bubble-tea"), { fetchJson: fakeFetchJson(), ...images });
+    const food = await loadFood(await entryFor("bubble-tea"), { fetchJson: fakeFetchJson(), ...images });
 
     // 7 張零件 + master；16 顆珍珠共用 3 張圖，吸管兩次繪製共用 1 張圖。
     assert.equal(images.calls.length, 8);
@@ -157,11 +162,10 @@ describe("loadFood", () => {
   });
 
   test("圖片缺檔時，錯誤訊息列出每個失敗的檔名", async () => {
-    const catalog = await loadCatalog(CATALOG_URL, { fetchJson: fakeFetchJson() });
     const images = fakeImages({ failingFiles: ["straw.png", "lid.png"] });
 
     await assert.rejects(
-      loadFood(catalog.find((f) => f.id === "bubble-tea"), { fetchJson: fakeFetchJson(), ...images }),
+      loadFood(await entryFor("bubble-tea"), { fetchJson: fakeFetchJson(), ...images }),
       (error) =>
         error.message.includes("珍珠奶茶") &&
         error.details.some((d) => d.includes("assets/straw.png")) &&

@@ -1,0 +1,115 @@
+{
+  "schemaVersion": "1.0",
+  "id": "cooking",
+  "canvas": {
+    "width": 256,
+    "height": 256,
+    "colorMode": "RGBA",
+    "background": "transparent"
+  },
+  "master": "master.png",
+  "coordinateSystem": "pixels; origin top-left; x,y are center of the entire 256px asset canvas; uniform scale; ascending zIndex; source-over",
+  "assets": [
+    {
+      "id": "frying-pan",
+      "src": "assets/frying-pan.png",
+      "bounds": {
+        "left": 13,
+        "top": 12,
+        "width": 229,
+        "height": 232
+      },
+      "draggable": true,
+      "replaceable": true,
+      "animatable": false
+    },
+    {
+      "id": "egg-white",
+      "src": "assets/egg-white.png",
+      "bounds": {
+        "left": 12,
+        "top": 18,
+        "width": 232,
+        "height": 220
+      },
+      "draggable": true,
+      "replaceable": true,
+      "animatable": false
+    },
+    {
+      "id": "egg-yolk",
+      "src": "assets/egg-yolk.png",
+      "bounds": {
+        "left": 12,
+        "top": 13,
+        "width": 232,
+        "height": 229
+      },
+      "draggable": true,
+      "replaceable": true,
+      "animatable": false
+    }
+  ],
+  "layers": [
+    {
+      "id": "frying-pan",
+      "assetId": "frying-pan",
+      "x": 128,
+      "y": 130,
+      "scale": 1.0474137931034482,
+      "zIndex": 0,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotation": 0,
+      "opacity": 1
+    },
+    {
+      "id": "egg-white",
+      "assetId": "egg-white",
+      "x": 107,
+      "y": 101,
+      "scale": 0.5431034482758621,
+      "zIndex": 10,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotation": 0,
+      "opacity": 1
+    },
+    {
+      "id": "egg-yolk",
+      "assetId": "egg-yolk",
+      "x": 106,
+      "y": 105,
+      "scale": 0.27586206896551724,
+      "zIndex": 20,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotation": 0,
+      "opacity": 1
+    }
+  ],
+  "groups": [
+    {
+      "id": "fried-egg",
+      "children": [
+        "egg-white",
+        "egg-yolk"
+      ],
+      "draggable": true
+    }
+  ],
+  "notes": [
+    "Three complete components: empty frying pan including handle, egg white, and egg yolk.",
+    "Hidden surfaces and occluded geometry are generated estimates.",
+    "Egg white is complete beneath the yolk, with no cut-out hole.",
+    "Move egg white and yolk together via the fried-egg group when lifting the whole egg.",
+    "The handle is integral to the pan, not a separate movable component.",
+    "The master is independently generated and is not replaced by the reassembly."
+  ]
+}
