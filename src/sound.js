@@ -9,8 +9,8 @@ export const SOUNDS = {
   drop: new URL("../assets/sounds/drop-sound.wav", import.meta.url).href,
 };
 
-/** 播放音量（原始音檔 = 1）。使用者 2026-11-30 覺得原音太大聲，調成 50%。 */
-export const VOLUME = 0.5;
+/** 播放音量（原始音檔 = 1）。使用者 2026-11-30 覺得原音太大聲，先調成 50%，再調成 30%。 */
+export const VOLUME = 0.3;
 
 /**
  * @param {{

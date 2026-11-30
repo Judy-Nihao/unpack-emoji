@@ -64,11 +64,11 @@ describe("音效", () => {
     assert.deepEqual(played, [{ decodedFrom: "bytes:drop.wav" }]);
   });
 
-  test("播放音量是原始音檔的 50%", async () => {
+  test("播放音量是原始音檔的 30%", async () => {
     const { sound, volumes } = setup();
     await sound.play("drop");
     await sound.play("drop");
-    assert.deepEqual(volumes, [0.5, 0.5]);
+    assert.deepEqual(volumes, [0.3, 0.3]);
   });
 
   test("靜音時不播放，也不下載音檔", async () => {
