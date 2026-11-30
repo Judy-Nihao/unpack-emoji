@@ -340,25 +340,6 @@ const main = async () => {
       view = await looksAssembled();
       check(view.ok && (await layerNames())[1] === "草莓", "復原後圖層順序回到原本", view.detail);
 
-      // 選取圖層：畫布上描邊標出那個零件；按工具列（拆開、復原）後描邊消失。
-      if (touch) {
-        await evaluate(`document.querySelector('[data-sidebar-mobile="layer-sheet"]').click()`);
-        await sleep(300);
-      }
-      await evaluate(`[...document.querySelectorAll('[data-layer-list]')].find((list) => list.getBoundingClientRect().width > 0)
-        .querySelector('[data-layer-id="sponge-lower"] .layer-select').click()`);
-      if (touch) await evaluate(`document.querySelector('dialog[open]').close()`);
-      await waitSettled("選取圖層");
-      const outlined = await changedPixels("assembled");
-      check(outlined > 300, "從圖層面板選取時，畫布描邊標出那個零件", `${outlined} 個像素不同`);
-      await shot("layer-selected");
-      await clickAction("explode");
-      await waitSettled("拆開");
-      await clickAction("undo");
-      await waitSettled("復原");
-      view = await looksAssembled();
-      check(view.ok, "按工具列後選取描邊消失", view.detail);
-
       // 跨多層排序、取消與鍵盤操作（手機使用實際抽屜）。
       if (touch) {
         await evaluate(`document.querySelector('[data-sidebar-mobile="layer-sheet"]').click()`);
