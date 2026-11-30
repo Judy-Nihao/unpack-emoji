@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { createSound, SOUND_MUTED_KEY } from "../src/sound.js";
 
-// 假的 Web Audio：記錄實際播出的聲音（start 被呼叫幾次、用哪個 buffer）。
+// 假的 Web Audio：記錄實際播出的聲音（start 被呼叫幾次、用哪個 buffer），以及送到喇叭前經過的音量。
 const fakeAudio = () => {
   const played = [];
+  const volumes = [];
   const context = {
     state: "suspended",
     destination: {},
@@ -12,12 +13,31 @@ const fakeAudio = () => {
       context.state = "running";
     },
     decodeAudioData: async (bytes) => ({ decodedFrom: bytes }),
+    createGain: () => {
+      const gain = { gain: { value: 1 }, output: null, connect: (node) => (gain.output = node) };
+      return gain;
+    },
     createBufferSource: () => {
-      const source = { buffer: null, connect: () => {}, start: () => played.push(source.buffer) };
+      const source = {
+        buffer: null,
+        output: null,
+        connect: (node) => (source.output = node),
+        start: () => {
+          played.push(source.buffer);
+          // 沿著連線走到喇叭，把途中每個音量節點相乘，得到實際聽到的音量。
+          let volume = 1;
+          let node = source.output;
+          while (node && node !== context.destination) {
+            volume *= node.gain?.value ?? 1;
+            node = node.output;
+          }
+          volumes.push(node === context.destination ? volume : null);
+        },
+      };
       return source;
     },
   };
-  return { context, played, createContext: () => context };
+  return { context, played, volumes, createContext: () => context };
 };
 
 const memoryStorage = (initial = {}) => {
@@ -42,6 +62,13 @@ describe("音效", () => {
     assert.equal(sound.isMuted(), false);
     await sound.play("drop");
     assert.deepEqual(played, [{ decodedFrom: "bytes:drop.wav" }]);
+  });
+
+  test("播放音量是原始音檔的 50%", async () => {
+    const { sound, volumes } = setup();
+    await sound.play("drop");
+    await sound.play("drop");
+    assert.deepEqual(volumes, [0.5, 0.5]);
   });
 
   test("靜音時不播放，也不下載音檔", async () => {

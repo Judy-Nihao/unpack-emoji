@@ -9,6 +9,9 @@ export const SOUNDS = {
   drop: new URL("../assets/sounds/drop-sound.wav", import.meta.url).href,
 };
 
+/** 播放音量（原始音檔 = 1）。使用者 2026-11-30 覺得原音太大聲，調成 50%。 */
+export const VOLUME = 0.5;
+
 /**
  * @param {{
  *   sounds?: Record<string, string>,
@@ -37,12 +40,19 @@ export const createSound = ({
 
   let muted = readMuted();
   let context = null;
+  let output = null;
   // 每個音效只下載、解碼一次；失敗的會移除，下次放下再試。
   const buffers = new Map();
 
   // AudioContext 在第一次播放（使用者放下零件）時才建立，瀏覽器的自動播放限制才不會擋。
+  // 所有音效都先經過同一個音量節點再送到喇叭。
   const getContext = () => {
-    context ??= createContext();
+    if (!context) {
+      context = createContext();
+      output = context.createGain();
+      output.gain.value = VOLUME;
+      output.connect(context.destination);
+    }
     return context;
   };
 
@@ -64,7 +74,7 @@ export const createSound = ({
       if (muted) return;
       const source = audio.createBufferSource();
       source.buffer = buffer;
-      source.connect(audio.destination);
+      source.connect(output);
       source.start();
     } catch {
       // 沒有聲音不影響操作。
