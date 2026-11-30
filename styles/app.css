@@ -107,9 +107,12 @@
     display: none;
   }
 
-  /* 音效來源致謝：食物清單底部的一行小字，不搶畫面。 */
+  /* 音效出處：整頁最底下置中的一行小字，不搶畫面。 */
+  .site-footer {
+    text-align: center;
+  }
+
   .credit {
-    padding: 0.5rem 0.5rem 0.25rem;
     color: var(--muted-foreground);
     font-size: 0.6875rem;
   }
@@ -324,8 +327,8 @@
 
     .stage-column .app-title,
     .stage-wrap {
-      /* 扣掉頁首、標題、工具列與上下留白（約 15.5rem），料理區整塊留在視窗內。 */
-      width: min(100%, calc(100dvh - 15.5rem));
+      /* 扣掉頁首、標題、工具列、底部音效出處與上下留白（約 16.25rem，用瀏覽器量過不會多出捲動），料理區整塊留在視窗內。 */
+      width: min(100%, calc(100dvh - 16.25rem));
     }
 
     .stage-column .app-title,
@@ -359,8 +362,8 @@
 
     .stage-column .app-title,
     .stage-wrap {
-      /* 扣掉頁首、標題與上下留白（約 7.5rem）。 */
-      width: calc(100dvh - 7.5rem);
+      /* 扣掉頁首、標題、底部音效出處與上下留白（約 7.875rem，用瀏覽器量過）。 */
+      width: calc(100dvh - 7.875rem);
     }
 
     .stage-wrap {
@@ -389,12 +392,17 @@
       display: grid;
       grid-template-columns: 13rem auto 15rem;
       grid-template-areas:
+        ". . ."
         "header header header"
         ". title ."
         "foods stage layers"
         ". toolbar ."
-        ". error .";
-      align-content: center;
+        ". error ."
+        ". . ."
+        "footer footer footer";
+      /* 第一列與倒數第二列是空白的 1fr：中間那組維持垂直置中，音效出處貼在頁面最底下。 */
+      grid-template-rows: 1fr repeat(5, auto) 1fr auto;
+      align-content: stretch;
       justify-content: center;
       column-gap: 1.5rem;
       row-gap: 0.75rem;
@@ -431,6 +439,10 @@
       grid-area: error;
     }
 
+    .site-footer {
+      grid-area: footer;
+    }
+
     /* 面板只包住自己的內容，貼在料理區旁邊，不撐成滿高的側欄。 */
     .food-panel {
       grid-area: foods;
@@ -444,8 +456,8 @@
 
     .stage-column .app-title,
     .stage-wrap {
-      /* 寬度取三者較小：上限 52rem、視窗高度扣掉上下（15.5rem）、視窗寬度扣掉兩側面板與間距（34rem）。 */
-      width: min(52rem, calc(100dvh - 15.5rem), calc(100vw - 34rem));
+      /* 寬度取三者較小：上限 52rem、視窗高度扣掉上下與底部音效出處（16.25rem）、視窗寬度扣掉兩側面板與間距（34rem）。 */
+      width: min(52rem, calc(100dvh - 16.25rem), calc(100vw - 34rem));
     }
 
     .panel {

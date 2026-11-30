@@ -39,7 +39,6 @@
       <div class="table">
         <aside class="card panel food-panel" aria-label="食物">
           <nav class="sidebar-nav" aria-label="選擇食物" data-food-picker></nav>
-          <p class="credit">音效 <a href="https://snd.dev/" target="_blank" rel="noopener">SND01 “sine”</a> by Yasuhiro Tsuchiya</p>
         </aside>
 
         <main class="stage-column">
@@ -98,6 +97,11 @@
         </aside>
       </div>
 
+      <!-- 音效出處：整頁最底下一行小字（使用者 2026-12-01 要求），不放在面板或抽屜裡。 -->
+      <footer class="site-footer">
+        <p class="credit">音效 <a href="https://snd.dev/" target="_blank" rel="noopener">SND01 “sine”</a> by Yasuhiro Tsuchiya</p>
+      </footer>
+
       <!-- 1024px 以下：從左右滑出的抽屜，內容和面板相同（main.js 同時更新） -->
       <dialog class="sidebar-mobile" id="food-sheet" aria-label="食物">
         <button type="button" class="sidebar-mobile-close" aria-label="關閉"><i data-lucide="x" aria-hidden="true"></i></button>
@@ -106,9 +110,6 @@
         </div>
         <div class="sidebar-content">
           <div class="sidebar-nav" data-food-picker></div>
-        </div>
-        <div class="sidebar-footer">
-          <p class="credit">音效 <a href="https://snd.dev/" target="_blank" rel="noopener">SND01 “sine”</a> by Yasuhiro Tsuchiya</p>
         </div>
       </dialog>
       <dialog class="sidebar-mobile" id="layer-sheet" data-side="right" aria-label="圖層">
