@@ -47,6 +47,38 @@
     "bubble-tea": {
       "interactive": false,
       "hint": "珍珠奶茶的拆解還在製作中，先試試蛋糕"
+    },
+    "pancakes": {
+      "interactive": true,
+      "hint": "試著拿起奶油",
+      "nudge": "butter",
+      "labels": {
+        "butter": "奶油",
+        "maple-syrup": "楓糖漿",
+        "pancake-top": "最上層鬆餅",
+        "pancake-upper": "第二層鬆餅",
+        "pancake-middle": "中間鬆餅",
+        "pancake-lower": "第四層鬆餅",
+        "pancake-bottom": "最下層鬆餅"
+      },
+      "materials": {
+        "butter": "cream",
+        "maple-syrup": "cream",
+        "pancake-top": "sponge",
+        "pancake-upper": "sponge",
+        "pancake-middle": "sponge",
+        "pancake-lower": "sponge",
+        "pancake-bottom": "sponge"
+      },
+      "exploded": {
+        "butter": { "x": -100, "y": -125 },
+        "maple-syrup": { "x": 110, "y": -70 },
+        "pancake-top": { "x": -15, "y": -95 },
+        "pancake-upper": { "x": 15, "y": -45 },
+        "pancake-middle": { "x": -15, "y": 5 },
+        "pancake-lower": { "x": 15, "y": 55 },
+        "pancake-bottom": { "x": -15, "y": 105 }
+      }
     }
   }
 }

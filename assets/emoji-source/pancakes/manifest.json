@@ -1,0 +1,214 @@
+{
+  "schemaVersion": "1.0",
+  "id": "pancakes",
+  "canvas": {
+    "width": 256,
+    "height": 256,
+    "colorMode": "RGBA",
+    "background": "transparent"
+  },
+  "master": "master.png",
+  "coordinateSystem": "pixels; origin top-left; x,y are center of the entire 256px asset canvas; uniform scale; ascending zIndex; source-over",
+  "assets": [
+    {
+      "id": "pancake-lower",
+      "src": "assets/pancake-lower.png",
+      "bounds": {
+        "left": 12,
+        "top": 63,
+        "width": 232,
+        "height": 129
+      },
+      "draggable": true,
+      "replaceable": true,
+      "animatable": false
+    },
+    {
+      "id": "pancake-middle",
+      "src": "assets/pancake-middle.png",
+      "bounds": {
+        "left": 12,
+        "top": 65,
+        "width": 232,
+        "height": 126
+      },
+      "draggable": true,
+      "replaceable": true,
+      "animatable": false
+    },
+    {
+      "id": "pancake-upper",
+      "src": "assets/pancake-upper.png",
+      "bounds": {
+        "left": 12,
+        "top": 62,
+        "width": 232,
+        "height": 132
+      },
+      "draggable": true,
+      "replaceable": true,
+      "animatable": false
+    },
+    {
+      "id": "butter",
+      "src": "assets/butter.png",
+      "bounds": {
+        "left": 12,
+        "top": 43,
+        "width": 232,
+        "height": 170
+      },
+      "draggable": true,
+      "replaceable": true,
+      "animatable": false
+    },
+    {
+      "id": "pancake-bottom",
+      "src": "assets/pancake-bottom.png",
+      "bounds": {
+        "left": 12,
+        "top": 65,
+        "width": 232,
+        "height": 125
+      },
+      "draggable": true,
+      "replaceable": true,
+      "animatable": false
+    },
+    {
+      "id": "pancake-top",
+      "src": "assets/pancake-top.png",
+      "bounds": {
+        "left": 12,
+        "top": 62,
+        "width": 232,
+        "height": 131
+      },
+      "draggable": true,
+      "replaceable": true,
+      "animatable": false
+    },
+    {
+      "id": "maple-syrup",
+      "src": "assets/maple-syrup.png",
+      "bounds": {
+        "left": 32,
+        "top": 12,
+        "width": 191,
+        "height": 232
+      },
+      "draggable": true,
+      "replaceable": true,
+      "animatable": false
+    }
+  ],
+  "layers": [
+    {
+      "id": "pancake-bottom",
+      "assetId": "pancake-bottom",
+      "x": 128,
+      "y": 174,
+      "scale": 0.9741379310344828,
+      "zIndex": 0,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotation": 0,
+      "opacity": 1
+    },
+    {
+      "id": "pancake-lower",
+      "assetId": "pancake-lower",
+      "x": 128,
+      "y": 154,
+      "scale": 0.9698275862068966,
+      "zIndex": 10,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotation": 0,
+      "opacity": 1
+    },
+    {
+      "id": "pancake-middle",
+      "assetId": "pancake-middle",
+      "x": 127,
+      "y": 134,
+      "scale": 0.9741379310344828,
+      "zIndex": 20,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotation": 0,
+      "opacity": 1
+    },
+    {
+      "id": "pancake-upper",
+      "assetId": "pancake-upper",
+      "x": 128,
+      "y": 113,
+      "scale": 0.9439655172413793,
+      "zIndex": 30,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotation": 0,
+      "opacity": 1
+    },
+    {
+      "id": "pancake-top",
+      "assetId": "pancake-top",
+      "x": 127,
+      "y": 94,
+      "scale": 0.9655172413793104,
+      "zIndex": 40,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotation": 0,
+      "opacity": 1
+    },
+    {
+      "id": "maple-syrup",
+      "assetId": "maple-syrup",
+      "x": 123,
+      "y": 109,
+      "scale": 0.6701570680628273,
+      "zIndex": 50,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotation": 0,
+      "opacity": 1
+    },
+    {
+      "id": "butter",
+      "assetId": "butter",
+      "x": 131,
+      "y": 69,
+      "scale": 0.30603448275862066,
+      "zIndex": 60,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotation": 0,
+      "opacity": 1
+    }
+  ],
+  "groups": [],
+  "notes": [
+    "Five complete pancake layers, one complete syrup layer, and one butter pat.",
+    "Hidden surfaces and occluded geometry are generated estimates.",
+    "Each pancake has its own complete top surface and baked texture.",
+    "Syrup includes a reconstructed puddle beneath the butter and its connected front drip.",
+    "Syrup is a pre-rendered fixed shape, not a fluid simulation.",
+    "The master is independently generated and is not replaced by the reassembly."
+  ]
+}

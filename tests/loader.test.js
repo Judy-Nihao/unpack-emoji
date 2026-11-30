@@ -39,13 +39,14 @@ describe("loadCatalog", () => {
   test("manifest 路徑相對於 catalog 的網址解析", async () => {
     const catalog = await loadCatalog(CATALOG_URL, { fetchJson: fakeFetchJson() });
 
-    assert.deepEqual(
-      catalog.map((food) => [food.id, food.name, food.manifestUrl]),
-      [
-        ["strawberry-shortcake", "草莓鮮奶油蛋糕", "http://localhost:5173/assets/emoji-source/strawberry-shortcake/manifest.json"],
-        ["bubble-tea", "珍珠奶茶", "http://localhost:5173/assets/emoji-source/bubble-tea/manifest.json"],
-      ],
-    );
+    // 不寫死食物數量：匯入新食物後 catalog 會變長，這裡只驗證網址解析。
+    assert.deepEqual(catalog.slice(0, 2).map((food) => [food.id, food.name]), [
+      ["strawberry-shortcake", "草莓鮮奶油蛋糕"],
+      ["bubble-tea", "珍珠奶茶"],
+    ]);
+    for (const food of catalog) {
+      assert.equal(food.manifestUrl, `http://localhost:5173/assets/emoji-source/${food.id}/manifest.json`);
+    }
   });
 
   test("catalog 讀不到時，錯誤訊息寫出網址", async () => {

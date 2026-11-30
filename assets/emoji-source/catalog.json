@@ -9,6 +9,11 @@
       "id": "bubble-tea",
       "name": "珍珠奶茶",
       "manifest": "./bubble-tea/manifest.json"
+    },
+    {
+      "id": "pancakes",
+      "name": "鬆餅",
+      "manifest": "./pancakes/manifest.json"
     }
   ]
 }
