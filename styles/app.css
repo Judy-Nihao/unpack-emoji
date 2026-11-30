@@ -88,14 +88,20 @@
     font-weight: 600;
   }
 
-  .header-actions,
   .sheet-triggers {
     display: flex;
-    align-items: center;
     gap: 0.25rem;
   }
 
-  /* 音效開關：開著顯示喇叭、關掉顯示靜音喇叭（main.js 設定 aria-pressed）。 */
+  /* 音效開關：浮在料理區右上角，和下緣的操作提示一樣離邊 0.75rem、白底細框。
+     開著顯示喇叭、關掉顯示靜音喇叭（main.js 設定 aria-pressed）。 */
+  .stage-sound {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
+    background: var(--card);
+  }
+
   [data-sound-toggle][aria-pressed="true"] [data-sound-icon="off"],
   [data-sound-toggle][aria-pressed="false"] [data-sound-icon="on"] {
     display: none;
@@ -276,7 +282,7 @@
       height: 2.75rem;
     }
 
-    [data-sound-toggle].btn {
+    .stage-sound.btn {
       width: 2.75rem;
       height: 2.75rem;
     }

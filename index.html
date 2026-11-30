@@ -26,19 +26,12 @@
     <div class="app">
       <header class="app-header">
         <span class="brand"><i data-lucide="cake-slice" aria-hidden="true"></i>Unpack Emoji</span>
-        <div class="header-actions">
-          <div class="sheet-triggers">
-            <button type="button" class="btn" data-variant="ghost" data-size="sm" data-sidebar-mobile="food-sheet">
-              <i data-lucide="panel-left" aria-hidden="true"></i>食物
-            </button>
-            <button type="button" class="btn" data-variant="ghost" data-size="sm" data-sidebar-mobile="layer-sheet">
-              <i data-lucide="layers" aria-hidden="true"></i>圖層
-            </button>
-          </div>
-          <!-- 音效開關：aria-pressed="true" 代表音效開著（main.js 依設定更新），圖示跟著切換。 -->
-          <button type="button" class="btn" data-variant="ghost" data-size="icon-sm" aria-label="音效" aria-pressed="true" data-sound-toggle>
-            <i data-lucide="volume-2" data-sound-icon="on" aria-hidden="true"></i>
-            <i data-lucide="volume-off" data-sound-icon="off" aria-hidden="true"></i>
+        <div class="sheet-triggers">
+          <button type="button" class="btn" data-variant="ghost" data-size="sm" data-sidebar-mobile="food-sheet">
+            <i data-lucide="panel-left" aria-hidden="true"></i>食物
+          </button>
+          <button type="button" class="btn" data-variant="ghost" data-size="sm" data-sidebar-mobile="layer-sheet">
+            <i data-lucide="layers" aria-hidden="true"></i>圖層
           </button>
         </div>
       </header>
@@ -54,6 +47,12 @@
 
           <div class="stage-wrap">
             <canvas class="stage" role="img" aria-label="料理區" data-stage-canvas></canvas>
+            <!-- 音效開關：浮在料理區右上角，聲音從放下零件來，開關就在零件旁邊。
+                 aria-pressed="true" 代表音效開著（main.js 依設定更新），圖示跟著切換。 -->
+            <button type="button" class="btn stage-sound" data-variant="outline" data-size="icon" aria-label="音效" aria-pressed="true" data-sound-toggle>
+              <i data-lucide="volume-2" data-sound-icon="on" aria-hidden="true"></i>
+              <i data-lucide="volume-off" data-sound-icon="off" aria-hidden="true"></i>
+            </button>
             <!-- 操作提示（不是狀態文字）：第一次拖曳或按關閉後就不再出現；不能拖的食物顯示原因。 -->
             <p class="stage-hint" hidden data-stage-hint>
               <i data-lucide="hand" data-hint-icon="drag" aria-hidden="true"></i>
