@@ -137,6 +137,8 @@
     display: flex;
     align-items: center;
     gap: 0.5rem;
+    /* left: 50% 讓自動寬度最多只有料理區的一半，小螢幕會把「試著拿起草莓」擠成兩行；改依文字寬度，max-width 仍限制在料理區內。 */
+    width: max-content;
     max-width: calc(100% - 1.5rem);
     padding: 0.375rem 0.375rem 0.375rem 0.75rem;
     border: 1px solid var(--border);
