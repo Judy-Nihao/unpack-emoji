@@ -2,22 +2,55 @@
 <html lang="zh-Hant">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
     <title>Unpack Emoji</title>
     <link rel="icon" href="data:," />
     <!-- 載入順序有意義：app.css 先宣告 @layer 順序；shadcn-html 的元件在 components 層；tokens.css 最後覆蓋配色。 -->
     <link rel="stylesheet" href="./styles/app.css" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/codylindley/shadcn-html@v0.7.13-alpha/dist/theme/default-semantic-tokens.css" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/codylindley/shadcn-html@v0.7.13-alpha/dist/components/button/button.css" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/codylindley/shadcn-html@v0.7.13-alpha/dist/components/card/card.css" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/codylindley/shadcn-html@v0.7.13-alpha/dist/components/sidebar/sidebar.css" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/codylindley/shadcn-html@v0.7.13-alpha/dist/components/toolbar/toolbar.css" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/codylindley/shadcn-html@v0.7.13-alpha/dist/components/separator/separator.css" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/codylindley/shadcn-html@v0.7.13-alpha/dist/components/icon/icon.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/gh/codylindley/shadcn-html@v0.7.13-alpha/dist/theme/default-semantic-tokens.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/gh/codylindley/shadcn-html@v0.7.13-alpha/dist/components/button/button.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/gh/codylindley/shadcn-html@v0.7.13-alpha/dist/components/card/card.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/gh/codylindley/shadcn-html@v0.7.13-alpha/dist/components/sidebar/sidebar.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/gh/codylindley/shadcn-html@v0.7.13-alpha/dist/components/toolbar/toolbar.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/gh/codylindley/shadcn-html@v0.7.13-alpha/dist/components/separator/separator.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/gh/codylindley/shadcn-html@v0.7.13-alpha/dist/components/icon/icon.css"
+    />
     <link rel="stylesheet" href="./styles/tokens.css" />
-    <script src="https://unpkg.com/lucide@1.8.0/dist/umd/lucide.min.js" defer></script>
-    <script type="module" src="https://cdn.jsdelivr.net/gh/codylindley/shadcn-html@v0.7.13-alpha/dist/components/sidebar/sidebar.js"></script>
-    <script type="module" src="https://cdn.jsdelivr.net/gh/codylindley/shadcn-html@v0.7.13-alpha/dist/components/toolbar/toolbar.js"></script>
+    <script
+      src="https://unpkg.com/lucide@1.8.0/dist/umd/lucide.min.js"
+      defer
+    ></script>
+    <script
+      type="module"
+      src="https://cdn.jsdelivr.net/gh/codylindley/shadcn-html@v0.7.13-alpha/dist/components/sidebar/sidebar.js"
+    ></script>
+    <script
+      type="module"
+      src="https://cdn.jsdelivr.net/gh/codylindley/shadcn-html@v0.7.13-alpha/dist/components/toolbar/toolbar.js"
+    ></script>
     <script type="module" src="./src/main.js"></script>
   </head>
   <body>
@@ -25,12 +58,26 @@
          較窄時改成左右滑出的抽屜。 -->
     <div class="app">
       <header class="app-header">
-        <span class="brand"><i data-lucide="cake-slice" aria-hidden="true"></i>Unpack Emoji</span>
+        <span class="brand"
+          ><i data-lucide="cake-slice" aria-hidden="true"></i>Unpack Emoji</span
+        >
         <div class="sheet-triggers">
-          <button type="button" class="btn" data-variant="ghost" data-size="sm" data-sidebar-mobile="food-sheet">
+          <button
+            type="button"
+            class="btn"
+            data-variant="ghost"
+            data-size="sm"
+            data-sidebar-mobile="food-sheet"
+          >
             <i data-lucide="panel-left" aria-hidden="true"></i>食物
           </button>
-          <button type="button" class="btn" data-variant="ghost" data-size="sm" data-sidebar-mobile="layer-sheet">
+          <button
+            type="button"
+            class="btn"
+            data-variant="ghost"
+            data-size="sm"
+            data-sidebar-mobile="layer-sheet"
+          >
             <i data-lucide="layers" aria-hidden="true"></i>圖層
           </button>
         </div>
@@ -45,38 +92,114 @@
           <h1 class="app-title" data-food-title>Unpack Emoji</h1>
 
           <div class="stage-wrap">
-            <canvas class="stage" role="img" aria-label="料理區" data-stage-canvas></canvas>
+            <canvas
+              class="stage"
+              role="img"
+              aria-label="料理區"
+              data-stage-canvas
+            ></canvas>
             <!-- 音效開關：浮在料理區右上角，聲音從放下零件來，開關就在零件旁邊。
                  aria-pressed="true" 代表音效開著（main.js 依設定更新），圖示跟著切換。 -->
-            <button type="button" class="btn stage-sound" data-variant="outline" data-size="icon" aria-label="音效" aria-pressed="true" data-sound-toggle>
-              <i data-lucide="volume-2" data-sound-icon="on" aria-hidden="true"></i>
-              <i data-lucide="volume-off" data-sound-icon="off" aria-hidden="true"></i>
+            <button
+              type="button"
+              class="btn stage-sound"
+              data-variant="outline"
+              data-size="icon"
+              aria-label="音效"
+              aria-pressed="true"
+              data-sound-toggle
+            >
+              <i
+                data-lucide="volume-2"
+                data-sound-icon="on"
+                aria-hidden="true"
+              ></i>
+              <i
+                data-lucide="volume-off"
+                data-sound-icon="off"
+                aria-hidden="true"
+              ></i>
             </button>
             <!-- 操作提示（不是狀態文字）：第一次拖曳或按關閉後就不再出現；不能拖的食物顯示原因。 -->
             <p class="stage-hint" hidden data-stage-hint>
-              <i data-lucide="hand" data-hint-icon="drag" aria-hidden="true"></i>
-              <i data-lucide="info" data-hint-icon="info" aria-hidden="true"></i>
+              <i
+                data-lucide="hand"
+                data-hint-icon="drag"
+                aria-hidden="true"
+              ></i>
+              <i
+                data-lucide="info"
+                data-hint-icon="info"
+                aria-hidden="true"
+              ></i>
               <span data-stage-hint-text></span>
-              <button type="button" class="btn stage-hint-close" data-variant="ghost" data-size="icon-xs" aria-label="關閉提示" data-stage-hint-close>
+              <button
+                type="button"
+                class="btn stage-hint-close"
+                data-variant="ghost"
+                data-size="icon-xs"
+                aria-label="關閉提示"
+                data-stage-hint-close
+              >
                 <i data-lucide="x" aria-hidden="true"></i>
               </button>
             </p>
           </div>
 
           <div class="toolbar" role="toolbar" aria-label="操作" data-toolbar>
-            <button type="button" class="btn" data-variant="secondary" data-size="sm" data-action="explode" disabled>
+            <button
+              type="button"
+              class="btn"
+              data-variant="secondary"
+              data-size="sm"
+              data-action="explode"
+              disabled
+            >
               <i data-lucide="split" aria-hidden="true"></i>拆開
             </button>
-            <button type="button" class="btn" data-variant="ghost" data-size="sm" data-action="undo" disabled>
+            <button
+              type="button"
+              class="btn"
+              data-variant="ghost"
+              data-size="sm"
+              data-action="undo"
+              disabled
+            >
               <i data-lucide="undo-2" aria-hidden="true"></i>復原
             </button>
-            <button type="button" class="btn" data-variant="ghost" data-size="sm" data-action="reset" disabled>
+            <button
+              type="button"
+              class="btn"
+              data-variant="ghost"
+              data-size="sm"
+              data-action="reset"
+              disabled
+            >
               <i data-lucide="wand-sparkles" aria-hidden="true"></i>組回原樣
             </button>
-            <div class="separator" data-orientation="vertical" role="separator"></div>
-            <button type="button" class="btn" data-variant="default" data-size="sm" data-action="export" disabled>
-              <i data-lucide="image-down" data-export-icon="idle" aria-hidden="true"></i>
-              <i data-lucide="check" data-export-icon="done" aria-hidden="true"></i>
+            <div
+              class="separator"
+              data-orientation="vertical"
+              role="separator"
+            ></div>
+            <button
+              type="button"
+              class="btn"
+              data-variant="default"
+              data-size="sm"
+              data-action="export"
+              disabled
+            >
+              <i
+                data-lucide="image-down"
+                data-export-icon="idle"
+                aria-hidden="true"
+              ></i>
+              <i
+                data-lucide="check"
+                data-export-icon="done"
+                aria-hidden="true"
+              ></i>
               <span data-export-label="idle">存成圖片</span>
               <span data-export-label="done">已存好</span>
             </button>
@@ -99,23 +222,44 @@
 
       <!-- 音效出處：整頁最底下一行小字（使用者 2026-12-01 要求），不放在面板或抽屜裡。 -->
       <footer class="site-footer">
-        <p class="credit">音效 <a href="https://snd.dev/" target="_blank" rel="noopener">SND01 “sine”</a> by Yasuhiro Tsuchiya</p>
+        <p class="credit">
+          Sound effects:
+          <a href="https://snd.dev/" target="_blank" rel="noopener"
+            >SND01 “sine”</a
+          >
+          by Yasuhiro Tsuchiya
+        </p>
       </footer>
 
       <!-- 1024px 以下：從左右滑出的抽屜，內容和面板相同（main.js 同時更新） -->
       <dialog class="sidebar-mobile" id="food-sheet" aria-label="食物">
-        <button type="button" class="sidebar-mobile-close" aria-label="關閉"><i data-lucide="x" aria-hidden="true"></i></button>
+        <button type="button" class="sidebar-mobile-close" aria-label="關閉">
+          <i data-lucide="x" aria-hidden="true"></i>
+        </button>
         <div class="sidebar-header">
-          <span class="sidebar-logo"><i data-lucide="cake-slice" aria-hidden="true"></i><span class="sidebar-logo-text">食物</span></span>
+          <span class="sidebar-logo"
+            ><i data-lucide="cake-slice" aria-hidden="true"></i
+            ><span class="sidebar-logo-text">食物</span></span
+          >
         </div>
         <div class="sidebar-content">
           <div class="sidebar-nav" data-food-picker></div>
         </div>
       </dialog>
-      <dialog class="sidebar-mobile" id="layer-sheet" data-side="right" aria-label="圖層">
-        <button type="button" class="sidebar-mobile-close" aria-label="關閉"><i data-lucide="x" aria-hidden="true"></i></button>
+      <dialog
+        class="sidebar-mobile"
+        id="layer-sheet"
+        data-side="right"
+        aria-label="圖層"
+      >
+        <button type="button" class="sidebar-mobile-close" aria-label="關閉">
+          <i data-lucide="x" aria-hidden="true"></i>
+        </button>
         <div class="sidebar-header">
-          <span class="sidebar-logo"><i data-lucide="layers" aria-hidden="true"></i><span class="sidebar-logo-text">圖層</span></span>
+          <span class="sidebar-logo"
+            ><i data-lucide="layers" aria-hidden="true"></i
+            ><span class="sidebar-logo-text">圖層</span></span
+          >
         </div>
         <div class="sidebar-content">
           <ol class="sidebar-nav layer-list" data-layer-list></ol>
