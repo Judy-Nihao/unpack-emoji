@@ -109,7 +109,7 @@
 
   /* 食物名稱是頁面標題：比其他文字大一截，緊貼在料理區上方。 */
   .app-title {
-    /* 手機：標題＋料理區在頁首與底部工具列之間垂直置中（和工具列的 margin-top: auto 平分空白）。 */
+    /* 手機：標題、料理區、工具列連成一組，在頁首以下垂直置中（和工具列的 margin-bottom: auto 平分空白）。 */
     margin-top: auto;
     font-size: 1.5rem;
     font-weight: 700;
@@ -215,11 +215,12 @@
     cursor: grabbing;
   }
 
-  /* 工具列：和料理區同一條中線。手機推到底部（拇指好按）。 */
+  /* 工具列：和料理區同一條中線，緊貼在料理區下方。
+     手機不再推到最底：原本標題上方、料理區與工具列之間各空約 160px（390×844），看起來像三座孤島。 */
   .stage-column .toolbar {
     align-self: center;
     max-width: 100%;
-    margin-top: auto;
+    margin-bottom: auto;
     background: var(--card);
   }
 
@@ -292,7 +293,7 @@
 
     .stage-column .app-title,
     .stage-column .toolbar {
-      margin-top: 0;
+      margin-block: 0;
     }
   }
 
@@ -333,7 +334,7 @@
       grid-area: toolbar;
       flex-direction: column;
       align-self: center;
-      margin-top: 0;
+      margin-block: 0;
     }
 
     .stage-column .toolbar > .separator[data-orientation="vertical"] {
