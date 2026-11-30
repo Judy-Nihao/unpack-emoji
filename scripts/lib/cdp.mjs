@@ -21,9 +21,10 @@ export const launchBrowser = async ({ profileDir, port = 5199, cdpPort = 9333 })
     env: { ...process.env, PORT: String(port), LIVERELOAD: "0" },
     stdio: "ignore",
   });
+  // --mute-audio：headless Chrome 仍會從喇叭出聲，檢查時拖曳幾十次會一直播放放下音效。
   const chrome = spawn(
     CHROME,
-    ["--headless=new", `--remote-debugging-port=${cdpPort}`, `--user-data-dir=${profileDir}`, "--no-first-run", "--hide-scrollbars", "about:blank"],
+    ["--headless=new", "--mute-audio", `--remote-debugging-port=${cdpPort}`, `--user-data-dir=${profileDir}`, "--no-first-run", "--hide-scrollbars", "about:blank"],
     { stdio: "ignore" },
   );
   const close = async () => {
