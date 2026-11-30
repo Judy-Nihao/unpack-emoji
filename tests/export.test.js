@@ -45,17 +45,18 @@ describe("存成圖片的範圍", () => {
     assert.deepEqual(layout.origin, { x: 8 - layout.bounds.left, y: 8 - layout.bounds.top });
   });
 
-  test("只用實際位置：即使傳入帶有動畫效果的清單，也忽略畫面上的位移與變形", () => {
+  test("只用實際位置：即使傳入帶有動畫效果與選取描邊的清單，也忽略畫面上的位移、變形與描邊", () => {
     const items = newScene().getRenderItems();
     const animated = items.map((item) => ({
       ...item,
       visualOffset: { x: 50, y: 50 },
       transform: { pivot: { x: 0, y: 0 }, scale: 1.07, rotation: 0, axis: 0, along: 1, across: 1 },
       lift: 1,
+      selected: true,
     }));
 
     assert.deepEqual(exportLayout(cake, animated).bounds, exportLayout(cake, items).bounds);
-    assert.ok(exportLayout(cake, animated).items.every((item) => !item.transform && !item.lift));
+    assert.ok(exportLayout(cake, animated).items.every((item) => !item.transform && !item.lift && !item.selected));
   });
 });
 

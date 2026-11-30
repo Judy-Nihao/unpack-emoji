@@ -47,6 +47,8 @@ const state = {
   motion: null,
   viewport: null,
   selectedId: null,
+  // 從圖層面板選取時，在畫布上描邊標出的零件；在畫布上拖曳、按工具列、換食物時清除。
+  highlightId: null,
   requestId: 0,
   frame: 0,
   lastTime: 0,
@@ -55,13 +57,19 @@ const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)")
 
 const isInteractive = () => Boolean(state.scene && state.rules?.interactive);
 
-// 繪製清單加上手感：畫面上的位置、以抓取點為中心的變形、陰影。
+// 繪製清單加上手感：畫面上的位置、以抓取點為中心的變形、陰影；圖層面板選到的零件加上描邊（拿著時不畫）。
 const renderItems = () =>
-  state.scene?.getRenderItems().map((item) => ({ ...item, ...state.motion.visualFor(item.step.objectId) }));
+  state.scene?.getRenderItems().map((item) => {
+    const visual = state.motion.visualFor(item.step.objectId);
+    return { ...item, ...visual, selected: item.step.objectId === state.highlightId && visual.lift < 0.05 };
+  });
+
+// 描邊顏色讀 CSS 的 --ring（styles/tokens.css），不在 JS 另寫一份。
+const outlineColor = () => getComputedStyle(document.documentElement).getPropertyValue("--ring").trim() || null;
 
 const render = () => {
   if (!state.food || !state.viewport) return;
-  renderStage(ctx, state.viewport, state.food, state.game.stage, renderItems());
+  renderStage(ctx, state.viewport, state.food, state.game.stage, renderItems(), { outlineColor: outlineColor() });
 };
 
 // 動畫迴圈：拖曳中或還有零件沒停穩時才要求下一幀，停穩就停止重繪。
@@ -164,12 +172,15 @@ const renderLayers = ({ focus } = {}) => layerList.render({
 
 const selectLayer = (objectId) => {
   state.selectedId = objectId;
+  state.highlightId = objectId;
   announce(`選取了${state.scene.labelOf(objectId)}`);
   renderLayers({ focus: { id: objectId } });
+  animate();
 };
 
 const reorderLayer = (objectId, index) => {
   state.selectedId = objectId;
+  state.highlightId = objectId;
   if (state.scene.reorderLayer(objectId, index)) {
     announce(`${state.scene.labelOf(objectId)}已移到第 ${index + 1} 層`);
   }
@@ -244,6 +255,7 @@ const input = attachPointerInput(elements.canvas, {
     state.motion.pickUp(ids, objectId, point, state.scene.centerOf(ids), { deform: false });
     dismissHint();
     state.selectedId = objectId;
+    state.highlightId = null;
     renderLayers();
     announce(`拿起了${label}`);
     animate();
@@ -300,6 +312,7 @@ const runAction = (action) => {
     reset: () => state.scene.reset() && `${state.entry.name}組回去了`,
   };
   const message = messages[action]();
+  state.highlightId = null;
   // 按「拆開」代表已經開始玩了，拖曳提示一起收掉。
   if (action === "explode") dismissHint();
   if (message) {
@@ -341,6 +354,7 @@ const selectFood = async (entry) => {
     state.rules = rules;
     state.scene = createScene(food.definition, rules, state.game);
     state.selectedId = null;
+    state.highlightId = null;
     state.motion = createMotion({
       objectIds: food.definition.objects.map((object) => object.id),
       getOffset: state.scene.getOffset,
