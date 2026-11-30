@@ -10,6 +10,7 @@ import { createBrowserLoaders, loadCatalog, loadFood } from "./loader.js";
 import { createMotion } from "./motion.js";
 import { renderStage } from "./renderer.js";
 import { createScene } from "./scene.js";
+import { createSound } from "./sound.js";
 
 const CATALOG_URL = new URL("../assets/emoji-source/catalog.json", import.meta.url).href;
 const GAME_URL = new URL("../data/game.json", import.meta.url).href;
@@ -27,6 +28,7 @@ const elements = {
   hint: document.querySelector("[data-stage-hint]"),
   hintText: document.querySelector("[data-stage-hint-text]"),
   hintClose: document.querySelector("[data-stage-hint-close]"),
+  soundToggle: document.querySelector("[data-sound-toggle]"),
   actions: {
     explode: document.querySelector('[data-action="explode"]'),
     undo: document.querySelector('[data-action="undo"]'),
@@ -54,6 +56,18 @@ const state = {
   lastTime: 0,
 };
 const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+const sound = createSound();
+
+// 音效開關：aria-pressed 表示音效開著，圖示由 CSS 依它切換。
+const renderSoundToggle = () => {
+  elements.soundToggle.setAttribute("aria-pressed", String(!sound.isMuted()));
+};
+elements.soundToggle.addEventListener("click", () => {
+  sound.setMuted(!sound.isMuted());
+  renderSoundToggle();
+  announce(sound.isMuted() ? "音效已關閉" : "音效已開啟");
+});
+renderSoundToggle();
 
 const isInteractive = () => Boolean(state.scene && state.rules?.interactive);
 
@@ -267,6 +281,8 @@ const input = attachPointerInput(elements.canvas, {
   onDragEnd: () => {
     const result = state.scene.endDrag();
     state.motion.release();
+    // 真的放到新位置才有聲音；拿起又放回原處（unchanged）不播。
+    if (result && DROP_MESSAGES[result.result]) sound.play("drop");
     if (result && DROP_MESSAGES[result.result]) announce(DROP_MESSAGES[result.result](result.label));
     else if (result) announce("");
     updateControls();

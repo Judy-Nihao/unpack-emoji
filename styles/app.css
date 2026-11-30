@@ -88,9 +88,33 @@
     font-weight: 600;
   }
 
+  .header-actions,
   .sheet-triggers {
     display: flex;
+    align-items: center;
     gap: 0.25rem;
+  }
+
+  /* 音效開關：開著顯示喇叭、關掉顯示靜音喇叭（main.js 設定 aria-pressed）。 */
+  [data-sound-toggle][aria-pressed="true"] [data-sound-icon="off"],
+  [data-sound-toggle][aria-pressed="false"] [data-sound-icon="on"] {
+    display: none;
+  }
+
+  /* 音效來源致謝：食物清單底部的一行小字，不搶畫面。 */
+  .credit {
+    padding: 0.5rem 0.5rem 0.25rem;
+    color: var(--muted-foreground);
+    font-size: 0.6875rem;
+  }
+
+  .credit a {
+    color: inherit;
+    text-underline-offset: 2px;
+  }
+
+  .credit a:hover {
+    color: var(--foreground);
   }
 
   .table {
@@ -249,6 +273,11 @@
   @media (pointer: coarse) {
     .stage-column .toolbar .btn,
     .sheet-triggers .btn {
+      height: 2.75rem;
+    }
+
+    [data-sound-toggle].btn {
+      width: 2.75rem;
       height: 2.75rem;
     }
 

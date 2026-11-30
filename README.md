@@ -35,3 +35,7 @@ npm run dev
 ```
 
 再用瀏覽器打開 http://localhost:5173。
+
+## 致謝
+
+放下零件的音效來自 [snd.dev](https://snd.dev/) 的 SND01 "sine"，由 Yasuhiro Tsuchiya 設計。

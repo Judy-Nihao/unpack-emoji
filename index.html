@@ -26,12 +26,19 @@
     <div class="app">
       <header class="app-header">
         <span class="brand"><i data-lucide="cake-slice" aria-hidden="true"></i>Unpack Emoji</span>
-        <div class="sheet-triggers">
-          <button type="button" class="btn" data-variant="ghost" data-size="sm" data-sidebar-mobile="food-sheet">
-            <i data-lucide="panel-left" aria-hidden="true"></i>食物
-          </button>
-          <button type="button" class="btn" data-variant="ghost" data-size="sm" data-sidebar-mobile="layer-sheet">
-            <i data-lucide="layers" aria-hidden="true"></i>圖層
+        <div class="header-actions">
+          <div class="sheet-triggers">
+            <button type="button" class="btn" data-variant="ghost" data-size="sm" data-sidebar-mobile="food-sheet">
+              <i data-lucide="panel-left" aria-hidden="true"></i>食物
+            </button>
+            <button type="button" class="btn" data-variant="ghost" data-size="sm" data-sidebar-mobile="layer-sheet">
+              <i data-lucide="layers" aria-hidden="true"></i>圖層
+            </button>
+          </div>
+          <!-- 音效開關：aria-pressed="true" 代表音效開著（main.js 依設定更新），圖示跟著切換。 -->
+          <button type="button" class="btn" data-variant="ghost" data-size="icon-sm" aria-label="音效" aria-pressed="true" data-sound-toggle>
+            <i data-lucide="volume-2" data-sound-icon="on" aria-hidden="true"></i>
+            <i data-lucide="volume-off" data-sound-icon="off" aria-hidden="true"></i>
           </button>
         </div>
       </header>
@@ -39,6 +46,7 @@
       <div class="table">
         <aside class="card panel food-panel" aria-label="食物">
           <nav class="sidebar-nav" aria-label="選擇食物" data-food-picker></nav>
+          <p class="credit">音效 <a href="https://snd.dev/" target="_blank" rel="noopener">SND01 “sine”</a> by Yasuhiro Tsuchiya</p>
         </aside>
 
         <main class="stage-column">
@@ -99,6 +107,9 @@
         </div>
         <div class="sidebar-content">
           <div class="sidebar-nav" data-food-picker></div>
+        </div>
+        <div class="sidebar-footer">
+          <p class="credit">音效 <a href="https://snd.dev/" target="_blank" rel="noopener">SND01 “sine”</a> by Yasuhiro Tsuchiya</p>
         </div>
       </dialog>
       <dialog class="sidebar-mobile" id="layer-sheet" data-side="right" aria-label="圖層">
