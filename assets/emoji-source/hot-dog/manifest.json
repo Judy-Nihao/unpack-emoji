@@ -1,0 +1,166 @@
+{
+  "schemaVersion": "1.0",
+  "id": "hot-dog",
+  "canvas": {
+    "width": 256,
+    "height": 256,
+    "colorMode": "RGBA",
+    "background": "transparent"
+  },
+  "master": "master.png",
+  "coordinateSystem": "pixels; origin top-left; x,y are center of the entire 256px asset canvas; uniform scale; ascending zIndex; source-over",
+  "assets": [
+    {
+      "id": "sausage",
+      "src": "assets/sausage.png",
+      "bounds": {
+        "left": 23,
+        "top": 12,
+        "width": 209,
+        "height": 232
+      },
+      "draggable": true,
+      "replaceable": true,
+      "animatable": false
+    },
+    {
+      "id": "mustard",
+      "src": "assets/mustard.png",
+      "bounds": {
+        "left": 37,
+        "top": 12,
+        "width": 181,
+        "height": 232
+      },
+      "draggable": true,
+      "replaceable": true,
+      "animatable": false
+    },
+    {
+      "id": "bun-front",
+      "src": "assets/bun-front.png",
+      "bounds": {
+        "left": 17,
+        "top": 12,
+        "width": 222,
+        "height": 232
+      },
+      "draggable": true,
+      "replaceable": true,
+      "animatable": false
+    },
+    {
+      "id": "bun-back",
+      "src": "assets/bun-back.png",
+      "bounds": {
+        "left": 28,
+        "top": 12,
+        "width": 199,
+        "height": 232
+      },
+      "draggable": true,
+      "replaceable": true,
+      "animatable": false
+    },
+    {
+      "id": "bun-empty",
+      "src": "assets/bun-empty.png",
+      "bounds": {
+        "left": 12,
+        "top": 16,
+        "width": 232,
+        "height": 224
+      },
+      "draggable": false,
+      "replaceable": false,
+      "animatable": false,
+      "role": "optional-complete-empty-bun-reference"
+    }
+  ],
+  "layers": [
+    {
+      "id": "bun-back",
+      "assetId": "bun-back",
+      "x": 146,
+      "y": 126,
+      "scale": 0.7889447236180904,
+      "zIndex": 0,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotation": 0,
+      "opacity": 1
+    },
+    {
+      "id": "sausage",
+      "assetId": "sausage",
+      "x": 132,
+      "y": 126,
+      "scale": 0.9186602870813397,
+      "zIndex": 10,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotation": 0,
+      "opacity": 1
+    },
+    {
+      "id": "mustard",
+      "assetId": "mustard",
+      "x": 137,
+      "y": 115,
+      "scale": 0.7403314917127072,
+      "zIndex": 20,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotation": 0,
+      "opacity": 1
+    },
+    {
+      "id": "bun-front",
+      "assetId": "bun-front",
+      "x": 103,
+      "y": 147,
+      "scale": 0.8063063063063063,
+      "zIndex": 30,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "rotation": 0,
+      "opacity": 1
+    }
+  ],
+  "groups": [
+    {
+      "id": "bun",
+      "children": [
+        "bun-back",
+        "bun-front"
+      ],
+      "draggable": true
+    },
+    {
+      "id": "sausage-with-sauce",
+      "children": [
+        "sausage",
+        "mustard"
+      ],
+      "draggable": true
+    }
+  ],
+  "notes": [
+    "Draw order: back bun, full sausage, mustard, front bun. The front bun must occlude the lower side of the sausage.",
+    "The sausage is complete, including its originally hidden middle and both rounded ends.",
+    "Mustard is a separate complete ribbon, attached through the sausage-with-sauce logical group by default.",
+    "bun-empty is a complete empty-bun reference variant. Do not draw it together with the split bun render layers.",
+    "Keep front-bun occlusion while sliding axially. Promote sausage and sauce to foreground only after they clear the bun.",
+    "See interactions.json for the measured extraction axis, clearance distance and drawing states.",
+    "Hidden surfaces are generated estimates; this is a fixed-view 2D layered illusion, not 3D geometry.",
+    "The master is independently generated and is not replaced by the reassembly."
+  ]
+}

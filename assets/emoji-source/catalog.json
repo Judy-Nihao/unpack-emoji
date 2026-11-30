@@ -14,6 +14,11 @@
       "id": "pancakes",
       "name": "鬆餅",
       "manifest": "./pancakes/manifest.json"
+    },
+    {
+      "id": "hot-dog",
+      "name": "熱狗",
+      "manifest": "./hot-dog/manifest.json"
     }
   ]
 }

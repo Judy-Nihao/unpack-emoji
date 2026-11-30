@@ -93,6 +93,35 @@ const main = async () => {
       return { x: layer.x - size / 2 + (best.x / c.width) * size, y: layer.y - size / 2 + (best.y / c.height) * size };
     })()`);
 
+  // 依實際透明遮罩找熱狗可點到的位置，避開前側麵包與醬汁的遮擋。
+  const hotDogPoint = (objectId, sausageMove = null) => evaluate(`(async () => {
+    const { createBrowserLoaders, loadCatalog, loadFood } = await import('/src/loader.js');
+    const { createScene } = await import('/src/scene.js');
+    const loaders = createBrowserLoaders();
+    const catalog = await loadCatalog(new URL('/assets/emoji-source/catalog.json', location.href).href, loaders);
+    const food = await loadFood(catalog.find((entry) => entry.id === 'hot-dog'), loaders);
+    const game = await (await fetch('/data/game.json')).json();
+    const scene = createScene(food.definition, game.foods['hot-dog'], game);
+    const shift = ${JSON.stringify(sausageMove)};
+    if (shift) {
+      const origin = { x: food.definition.canvas.width / 2, y: food.definition.canvas.height / 2 };
+      scene.beginDrag('sausage', origin);
+      scene.dragTo({ x: origin.x + shift.x, y: origin.y + shift.y });
+      scene.endDrag();
+    }
+    const id = ${JSON.stringify(objectId)};
+    const center = scene.centerOf([id]);
+    let best = null;
+    for (let y = -game.stage.foodOrigin.y; y < game.stage.height - game.stage.foodOrigin.y; y += 2) {
+      for (let x = -game.stage.foodOrigin.x; x < game.stage.width - game.stage.foodOrigin.x; x += 2) {
+        const distance = (x - center.x) ** 2 + (y - center.y) ** 2;
+        if ((!best || distance < best.distance) && scene.hitTest({ x, y }, food.masks) === id) best = { x, y, distance };
+      }
+    }
+    if (!best) throw new Error('熱狗找不到可點到的零件：' + id);
+    return { x: best.x, y: best.y };
+  })()`);
+
   const add = (a, b) => ({ x: a.x + b.x, y: a.y + b.y });
 
   // 依目前模擬的裝置，用滑鼠或觸控操作（頁面座標）。
@@ -430,6 +459,30 @@ const main = async () => {
       const eggDiff = await changedPixels("egg");
       const eggLimit = Math.round((await evaluate(`${CANVAS}.width * ${CANVAS}.height`)) * MAX_NOISE_RATIO);
       check(eggDiff <= eggLimit, "煎蛋組回原樣後和剛選時一樣", `${eggDiff} 個像素不同，容許 ${eggLimit}`);
+
+      // 熱狗：兩側麵包一起移動，香腸與醬汁一起拿出，再單獨拆醬汁。
+      await selectFood("hot-dog", "試著拿起香腸");
+      await remember("hot-dog");
+      check((await layerNames()).length === 4, "熱狗只顯示四個圖層，不重複疊上空麵包參考變體");
+      const sausageMove = { x: -100, y: -90 };
+      const sausagePoint = await hotDogPoint("sausage");
+      await dragFood(sausagePoint, add(sausagePoint, sausageMove), touch);
+      await waitSettled("移開香腸");
+      check((await status()) === "拿出了香腸與芥末醬", "香腸與芥末醬預設一起拿出", await status());
+      const mustardPoint = await hotDogPoint("mustard", sausageMove);
+      await dragFood(mustardPoint, add(mustardPoint, { x: 30, y: -40 }), touch);
+      await waitSettled("拆下芥末醬");
+      check((await status()) === "移動了芥末醬", "香腸移開後可單獨拆下芥末醬", await status());
+      const bunPoint = await hotDogPoint("bun-front");
+      await dragFood(bunPoint, add(bunPoint, { x: 50, y: 50 }), touch);
+      await waitSettled("移開麵包");
+      check((await status()) === "拿出了麵包", "前後麵包作為一組移動", await status());
+      await shot("hot-dog-separated");
+      await clickAction("reset");
+      await waitSettled("熱狗組回原樣");
+      const hotDogDiff = await changedPixels("hot-dog");
+      const hotDogLimit = Math.round((await evaluate(`${CANVAS}.width * ${CANVAS}.height`)) * MAX_NOISE_RATIO);
+      check(hotDogDiff <= hotDogLimit, "熱狗組回原樣後和剛選時一樣", `${hotDogDiff} 個像素不同，容許 ${hotDogLimit}`);
 
       await selectFood(CAKE, "試著拿起草莓");
       view = await looksAssembled();

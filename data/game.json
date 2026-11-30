@@ -101,6 +101,38 @@
         "pancake-lower": { "x": 15, "y": 55 },
         "pancake-bottom": { "x": -15, "y": 105 }
       }
+    },
+    "hot-dog": {
+      "interactive": true,
+      "hint": "試著拿起香腸",
+      "nudge": "sausage",
+      "labels": {
+        "bun-back": "後側麵包",
+        "sausage": "香腸",
+        "mustard": "芥末醬",
+        "bun-front": "前側麵包"
+      },
+      "materials": {
+        "bun-back": "sponge",
+        "sausage": "default",
+        "mustard": "cream",
+        "bun-front": "sponge"
+      },
+      "groups": {
+        "bun": {
+          "label": "麵包"
+        },
+        "sausage-with-sauce": {
+          "label": "香腸與芥末醬",
+          "pluckable": ["mustard"]
+        }
+      },
+      "exploded": {
+        "bun-back": { "x": 80, "y": 75 },
+        "sausage": { "x": -80, "y": -90 },
+        "mustard": { "x": -80, "y": -90 },
+        "bun-front": { "x": 80, "y": 75 }
+      }
     }
   }
 }
